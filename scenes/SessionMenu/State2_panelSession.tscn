@@ -1,6 +1,7 @@
-[gd_scene load_steps=9 format=3 uid="uid://bxkeo3bbccqlo"]
+[gd_scene load_steps=10 format=3 uid="uid://bxkeo3bbccqlo"]
 
 [ext_resource type="Theme" uid="uid://f6n2yykmqd16" path="res://assets/style/theme.tres" id="1_cy78c"]
+[ext_resource type="Script" path="res://scripts/scroll_input_catch.gd" id="2_qgcrl"]
 
 [sub_resource type="GDScript" id="GDScript_ippak"]
 script/source = "extends Panel
@@ -118,7 +119,7 @@ func offsetScrollToExercise(exercise_idx: int) -> void:
 		
 		# Scroll to the cumulative height
 		var scroll_container = scroll_content.get_parent()
-		scroll_container.scroll_vertical = scroll_offset
+		scroll_container.set_scroll(scroll_offset)
 		
 	else:
 		# Invalid index, means it was the skip button of last exercise, grab focus to finish button instead
@@ -451,7 +452,6 @@ func _calculate_days_ago(timestamp: int) -> int:
 "
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2xaae"]
-content_margin_left = 10.0
 bg_color = Color(0.0784314, 0.0784314, 0.0784314, 1)
 
 [node name="State2PanelSession" type="Panel"]
@@ -713,10 +713,6 @@ text = "Abort"
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/margin_left = 0
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
 
 [node name="VC" type="VBoxContainer" parent="VC/HC/MC"]
 layout_mode = 2
@@ -726,9 +722,9 @@ layout_direction = 3
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_2xaae")
-follow_focus = true
 horizontal_scroll_mode = 3
 vertical_scroll_mode = 3
+script = ExtResource("2_qgcrl")
 
 [node name="ScrollContnent" type="VBoxContainer" parent="VC/HC/MC/VC/ScrollContainer"]
 layout_direction = 2

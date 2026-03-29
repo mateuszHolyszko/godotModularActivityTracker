@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3 uid="uid://b4ormitgydvre"]
+[gd_scene load_steps=4 format=3 uid="uid://b4ormitgydvre"]
 
 [ext_resource type="Theme" uid="uid://f6n2yykmqd16" path="res://assets/style/theme.tres" id="1_k5oh0"]
 [ext_resource type="Script" path="res://scenes/DataMenu/dataMenu.gd" id="1_v7fep"]
+[ext_resource type="Script" path="res://scripts/scroll_input_catch.gd" id="3_ns71r"]
 
 [node name="DataMenu" type="Control"]
 layout_mode = 3
@@ -256,9 +257,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-follow_focus = true
 horizontal_scroll_mode = 3
 vertical_scroll_mode = 3
+script = ExtResource("3_ns71r")
 
 [node name="ScrollContent" type="VBoxContainer" parent="CurrentSceneContent/MC/VC/ScrollPanelContainer/ScrollContainer"]
 custom_minimum_size = Vector2(0, 380)

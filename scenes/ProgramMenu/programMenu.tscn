@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://d1qdecyrowblw"]
+[gd_scene load_steps=12 format=3 uid="uid://d1qdecyrowblw"]
 
 [ext_resource type="Script" path="res://scenes/ProgramMenu/programMenu.gd" id="1_c1scn"]
 [ext_resource type="Theme" uid="uid://f6n2yykmqd16" path="res://assets/style/theme.tres" id="1_lw7x4"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://b8kt1prsxu3fy" path="res://scenes/elements/KeyBoardInput/keyBoardInput.tscn" id="4_qd1us"]
 [ext_resource type="Texture2D" uid="uid://ca382g8x3661c" path="res://assets/images/logo.png" id="5_nm1fp"]
 [ext_resource type="PackedScene" uid="uid://dwapybagn1n0d" path="res://scenes/elements/PieCharts/pieChart.tscn" id="5_np1x7"]
+[ext_resource type="Script" path="res://scripts/scroll_input_catch.gd" id="7_tst1p"]
 
 [sub_resource type="GDScript" id="GDScript_3q1cd"]
 script/source = "extends Panel
@@ -463,9 +464,9 @@ grow_vertical = 2
 
 [node name="ScrollContainer" type="ScrollContainer" parent="CurrentSceneContent/MC/HC/RightPanel/MC"]
 layout_mode = 2
-follow_focus = true
 horizontal_scroll_mode = 3
 vertical_scroll_mode = 3
+script = ExtResource("7_tst1p")
 
 [node name="ScrollContent" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/RightPanel/MC/ScrollContainer"]
 layout_mode = 2

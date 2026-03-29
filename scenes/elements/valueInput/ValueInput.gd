@@ -32,11 +32,13 @@ func _gui_input(event):
 			if editing: cancel_edit()
 			accept_event()
 		KEY_PERIOD:
-			if editing: change_value(1)
-			accept_event()
+			if editing: # only consume these keys when editing
+				change_value(1)
+				accept_event()
 		KEY_COMMA:
-			if editing: change_value(-1)
-			accept_event()
+			if editing: # only consume these keys when editing
+				change_value(-1)
+				accept_event()
 
 func start_edit():
 	if disabled:

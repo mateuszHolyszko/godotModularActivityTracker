@@ -1,0 +1,97 @@
+extends ScrollContainer
+class_name KeyboardScrollContainer
+
+# ========================
+# CONFIG
+# ========================
+@export var scroll_step := 80.0     # how much each input adds
+@export var damping := 8.0          # how fast velocity slows down
+@export var max_speed := 800.0      # clamp velocity
+
+# Tween config (tween is seperate system for set_scroll)
+@export var tween_time := 1.5
+@export var tween_trans := Tween.TRANS_CUBIC
+@export var tween_ease := Tween.EASE_OUT
+
+# ========================
+# STATE
+# ========================
+var velocity: float = 0.0
+
+var tween: Tween = null
+var tween_active := false
+# ========================
+# UPDATE
+# ========================
+func _process(delta):
+	var vbar = get_v_scroll_bar()
+	if vbar == null:
+		return
+
+	# If tween is running → skip velocity system
+	if tween_active:
+		return
+
+	# Apply velocity
+	vbar.value += velocity * delta
+	vbar.value = clamp(vbar.value, vbar.min_value, vbar.max_value)
+
+	# Damping
+	velocity = lerp(velocity, 0.0, damping * delta)
+
+	if abs(velocity) < 1.0:
+		velocity = 0.0
+
+# ========================
+# INPUT
+# ========================
+func _unhandled_input(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+
+		if event.keycode == KEY_COMMA:
+			add_scroll_input(-scroll_step)
+			accept_event()
+
+		elif event.keycode == KEY_PERIOD:
+			add_scroll_input(scroll_step)
+			accept_event()
+
+# ========================
+# BUFFER INPUT
+# ========================
+func add_scroll_input(amount: float):
+	velocity += amount
+	velocity = clamp(velocity, -max_speed, max_speed)
+
+# ========================
+# API
+# ========================
+func set_scroll(y: float, smooth := true):
+	var vbar = get_v_scroll_bar()
+	if vbar == null:
+		return
+
+	var target = clamp(y, vbar.min_value, vbar.max_value)
+
+	# Stop velocity
+	velocity = 0.0
+
+	# Kill existing tween
+	if tween:
+		tween.kill()
+
+	if not smooth:
+		vbar.value = target
+		tween_active = false
+		return
+
+	# Start tween
+	tween_active = true
+	tween = create_tween()
+	tween.tween_property(vbar, "value", target, tween_time)\
+		.set_trans(tween_trans)\
+		.set_ease(tween_ease)
+
+	tween.finished.connect(func():
+		tween_active = false
+	)
