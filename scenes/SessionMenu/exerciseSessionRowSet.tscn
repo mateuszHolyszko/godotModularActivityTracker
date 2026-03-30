@@ -99,7 +99,7 @@ func _on_node_ready():
 		weight_label.text = \"Weight\"
 	
 	# Make set semi transparent to indicate it has not been edited yet
-	set_root.modulate.a = 0.7  # Semi-transparent
+	set_root.modulate.a = 0.4  # Semi-transparent
 	
 
 # ========================
