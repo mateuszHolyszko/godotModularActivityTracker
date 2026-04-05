@@ -1,0 +1,65 @@
+[gd_scene load_steps=5 format=2]
+
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=1]
+[ext_resource path="res://assets/style/new_dynamicfont.tres" type="DynamicFont" id=2]
+[ext_resource path="res://assets/icons/next-svgrepo-com.svg" type="Texture" id=3]
+
+[sub_resource type="GDScript" id=1]
+script/source = "extends Control
+
+signal program_pressed(program)
+
+onready var program_label = $Panel/HC/ProgramLabel
+onready var run_program_button = $Panel/HC/RunProgramButton
+
+var program = null
+
+
+func _ready():
+	run_program_button.connect(\"pressed\", self, \"_on_run_program_button_pressed\")
+
+
+func set_program(p):
+	program = p
+	program_label.text = program.name
+
+
+func _on_run_program_button_pressed():
+	if program != null:
+		emit_signal(\"program_pressed\", program)
+"
+
+[node name="PlayProgramListRow" type="Control"]
+anchor_right = 0.312
+anchor_bottom = 0.104
+margin_right = 0.399994
+margin_bottom = 0.079998
+rect_min_size = Vector2( 250, 50 )
+theme = ExtResource( 1 )
+script = SubResource( 1 )
+
+[node name="Panel" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="HC" type="HBoxContainer" parent="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="ProgramLabel" type="Label" parent="Panel/HC"]
+margin_right = 196.0
+margin_bottom = 50.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_fonts/font = ExtResource( 2 )
+text = "NULL"
+align = 1
+valign = 1
+
+[node name="RunProgramButton" type="Button" parent="Panel/HC"]
+margin_left = 200.0
+margin_right = 250.0
+margin_bottom = 50.0
+rect_min_size = Vector2( 50, 0 )
+icon = ExtResource( 3 )
+expand_icon = true

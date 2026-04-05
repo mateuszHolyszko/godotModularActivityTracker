@@ -1,0 +1,289 @@
+[gd_scene load_steps=10 format=2]
+
+[ext_resource path="res://assets/style/new_dynamicfont.tres" type="DynamicFont" id=1]
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=2]
+[ext_resource path="res://assets/icons/chevron-up-svgrepo-com.svg" type="Texture" id=3]
+[ext_resource path="res://assets/icons/chevron-down-svgrepo-com.svg" type="Texture" id=4]
+[ext_resource path="res://assets/icons/trash-svgrepo-com.svg" type="Texture" id=5]
+
+[sub_resource type="GDScript" id=2]
+script/source = "extends Control
+
+onready var UpButton = $Panel/HC/ArrowPanel/HC/VC/UpButton
+onready var DownButton = $Panel/HC/ArrowPanel/HC/VC/DownButton
+onready var ExerciseOrderLabel = $Panel/HC/ArrowPanel/HC/OrderNumberPanel/ExOrderLabel
+onready var ExerciseButton = $Panel/HC/MainPanel/VC/TargetLabelPanel/ExerciseButton
+onready var ExTypeOptionButton = $Panel/HC/MainPanel/VC/EditPanel/HC/ExTypePanel/VC/ExTypeOptionButton
+onready var DeleteButton = $Panel/HC/MainPanel/VC/EditPanel/HC/DelButton
+onready var MainControl = $\"../../../../../../../..\"
+
+var entry = null
+var program = null
+
+
+func load_entry(p_entry, p_program):
+	entry = p_entry
+	program = p_program
+
+	_load_order_label()
+	_load_exercise_button()
+	_load_ex_type_option()
+
+	UpButton.disabled = entry.order == 0
+	DownButton.disabled = entry.order == program.entries.size() - 1
+
+	UpButton.connect(\"pressed\", self, \"_on_up_pressed\")
+	DownButton.connect(\"pressed\", self, \"_on_down_pressed\")
+
+	# Connect option buttons — use item_selected which gives the index, not the id
+	ExTypeOptionButton.connect(\"item_selected\", self, \"_on_ex_type_selected\")
+	DeleteButton.connect(\"pressed\", self, \"_on_delete_pressed\")
+
+
+func _on_delete_pressed():
+	DataManager.remove_exercise_from_program(program, entry.order)
+	get_parent()._populate(program)
+	
+	# Emit signal that active program changed (since its entries were modified)
+	MainControl.emit_signal(\"active_program_changed\", program)
+	NotificationManager.notify(program.name + \" edited\")
+
+
+# ---------------------------------------------------------------------------
+# Option button handlers
+# ---------------------------------------------------------------------------
+
+func _on_ex_type_selected(index):
+	# index matches enum value since we add items in enum order
+	entry.exercise_type = index
+	DataManager.save_program(program)
+
+
+# ---------------------------------------------------------------------------
+# Arrow button handlers
+# ---------------------------------------------------------------------------
+
+func _on_up_pressed():
+	_swap_with(entry.order - 1)
+
+
+func _on_down_pressed():
+	_swap_with(entry.order + 1)
+
+
+func _swap_with(other_order):
+	var other = null
+	for e in program.entries:
+		if e.order == other_order:
+			other = e
+			break
+
+	if other == null:
+		return
+
+	_clear_superset_for(entry.order)
+	_clear_superset_for(other_order)
+
+	var temp = entry.order
+	entry.order = other.order
+	other.order = temp
+
+	DataManager.save_program(program)
+	get_parent()._populate(program)
+
+
+func _clear_superset_for(order_index):
+	# Godot 3 doesn't support lambda functions with filter like Godot 4
+	#var filtered = []   
+	#for s in program.supersets:
+	#	if s.order_a != order_index and s.order_b != order_index:
+	#		filtered.append(s)
+	#program.supersets = filtered
+	pass # Supersets need rewrok
+
+
+# ---------------------------------------------------------------------------
+# Private loaders
+# ---------------------------------------------------------------------------
+
+func _load_order_label():
+	ExerciseOrderLabel.text = str(entry.order + 1)
+
+
+func _load_exercise_button():
+	ExerciseButton.text = entry.exercise.name
+
+	if MuscleData:
+		var color = MuscleData.MUSCLE_COLORS.get(entry.exercise.target_muscle, null)
+		if color:
+			var style = StyleBoxFlat.new()
+			style.bg_color = color
+			ExerciseButton.add_stylebox_override(\"normal\", style)  # Changed from add_theme_stylebox_override
+
+
+func _load_ex_type_option():
+	ExTypeOptionButton.clear()
+	ExTypeOptionButton.add_item(\"Straight Set\", ProgramExerciseEntry.ExerciseType.STRAIGHT_SET)
+	ExTypeOptionButton.add_item(\"Drop Set\",     ProgramExerciseEntry.ExerciseType.DROP_SET)
+	ExTypeOptionButton.add_item(\"Myo Set\",      ProgramExerciseEntry.ExerciseType.MYO_SET)
+	ExTypeOptionButton.selected = entry.exercise_type
+"
+
+[sub_resource type="DynamicFontData" id=1]
+font_path = "res://assets/fonts/VT323-Regular.ttf"
+
+[sub_resource type="DynamicFont" id=3]
+size = 34
+outline_color = Color( 0, 0, 0, 1 )
+font_data = SubResource( 1 )
+
+[sub_resource type="GDScript" id=4]
+script/source = "extends OptionButton
+
+func _ready():
+	# Clear any existing items
+	clear()
+	
+	# Add options
+	add_item(\"STRAIGHT_SET\", 0)
+	add_item(\"DROP_SET\", 1)
+	add_item(\"MYO_SET\", 2)
+	
+	select(0)
+	
+"
+
+[node name="ProgramRow" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 0.208
+margin_bottom = 0.159996
+rect_min_size = Vector2( 0, 100 )
+size_flags_horizontal = 3
+theme = ExtResource( 2 )
+script = SubResource( 2 )
+
+[node name="Panel" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="HC" type="HBoxContainer" parent="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="ArrowPanel" type="Panel" parent="Panel/HC"]
+margin_right = 80.0
+margin_bottom = 100.0
+rect_min_size = Vector2( 80, 0 )
+
+[node name="HC" type="HBoxContainer" parent="Panel/HC/ArrowPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/ArrowPanel/HC"]
+margin_right = 40.0
+margin_bottom = 100.0
+size_flags_horizontal = 3
+custom_constants/separation = 0
+
+[node name="UpButton" type="Button" parent="Panel/HC/ArrowPanel/HC/VC"]
+margin_right = 40.0
+margin_bottom = 50.0
+size_flags_vertical = 3
+icon = ExtResource( 3 )
+expand_icon = true
+
+[node name="DownButton" type="Button" parent="Panel/HC/ArrowPanel/HC/VC"]
+margin_top = 50.0
+margin_right = 40.0
+margin_bottom = 100.0
+size_flags_vertical = 3
+icon = ExtResource( 4 )
+expand_icon = true
+
+[node name="OrderNumberPanel" type="Panel" parent="Panel/HC/ArrowPanel/HC"]
+margin_left = 40.0
+margin_right = 80.0
+margin_bottom = 100.0
+size_flags_horizontal = 3
+
+[node name="ExOrderLabel" type="Label" parent="Panel/HC/ArrowPanel/HC/OrderNumberPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_fonts/font = SubResource( 3 )
+align = 1
+valign = 1
+
+[node name="MainPanel" type="Panel" parent="Panel/HC"]
+margin_left = 80.0
+margin_right = 800.0
+margin_bottom = 100.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/MainPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="TargetLabelPanel" type="Panel" parent="Panel/HC/MainPanel/VC"]
+margin_right = 720.0
+margin_bottom = 28.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.4
+
+[node name="ExerciseButton" type="Button" parent="Panel/HC/MainPanel/VC/TargetLabelPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+custom_fonts/font = ExtResource( 1 )
+text = "Exercise Name"
+
+[node name="EditPanel" type="Panel" parent="Panel/HC/MainPanel/VC"]
+margin_top = 28.0
+margin_right = 720.0
+margin_bottom = 100.0
+size_flags_vertical = 3
+
+[node name="HC" type="HBoxContainer" parent="Panel/HC/MainPanel/VC/EditPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="ExTypePanel" type="Panel" parent="Panel/HC/MainPanel/VC/EditPanel/HC"]
+margin_right = 666.0
+margin_bottom = 72.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/MainPanel/VC/EditPanel/HC/ExTypePanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="LabelPanel" type="Panel" parent="Panel/HC/MainPanel/VC/EditPanel/HC/ExTypePanel/VC"]
+margin_right = 666.0
+margin_bottom = 24.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.5
+
+[node name="Label" type="Label" parent="Panel/HC/MainPanel/VC/EditPanel/HC/ExTypePanel/VC/LabelPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Exercise Type"
+align = 1
+valign = 1
+
+[node name="ExTypeOptionButton" type="OptionButton" parent="Panel/HC/MainPanel/VC/EditPanel/HC/ExTypePanel/VC"]
+margin_top = 24.0
+margin_right = 666.0
+margin_bottom = 72.0
+size_flags_vertical = 3
+align = 1
+script = SubResource( 4 )
+
+[node name="DelButton" type="Button" parent="Panel/HC/MainPanel/VC/EditPanel/HC"]
+margin_left = 670.0
+margin_right = 720.0
+margin_bottom = 72.0
+rect_min_size = Vector2( 50, 0 )
+icon = ExtResource( 5 )
+expand_icon = true

@@ -1,0 +1,446 @@
+[gd_scene load_steps=12 format=2]
+
+[ext_resource path="res://elements/ChooseMenu/ChooseMenuButton.gd" type="Script" id=1]
+[ext_resource path="res://elements/ChooseMenu/ChooseMenu.tscn" type="PackedScene" id=2]
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=3]
+[ext_resource path="res://elements/KeyBoardInput/KeyboardInputButton.gd" type="Script" id=4]
+[ext_resource path="res://elements/KeyBoardInput/KeyBoardInput.tscn" type="PackedScene" id=5]
+[ext_resource path="res://elements/ValueInput/ValueInput.gd" type="Script" id=6]
+[ext_resource path="res://assets/icons/trash-svgrepo-com.svg" type="Texture" id=7]
+[ext_resource path="res://assets/icons/save-svgrepo-com.svg" type="Texture" id=8]
+
+[sub_resource type="GDScript" id=3]
+script/source = "extends Control
+
+# ── node refs ────────────────────────────────────────────────────────────────
+onready var data_menu_root_path  = MenuManager.main_control.get_path() 
+
+onready var target_button    : ChooseMenuButton    = $Panel/HC/ChooseMenuButton
+onready var name_input       : KeyboardInputButton = $Panel/HC/MainContent/VC/LabelPanel/ExerciseNameLabel
+onready var input_bot_range  : ValueInput          = $Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelRepRange/VC/HC/InputBotRange
+onready var input_top_range  : ValueInput          = $Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelRepRange/VC/HC/InputTopRange
+onready var bodyweight_button: OptionButton = $Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelBodyweight/VC/InputBodyWeight
+onready var isolation_button : OptionButton = $Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelIsolation/VC/InputIsolation
+onready var intensity_button : ChooseMenuButton    = $Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelIntensity/VC/ChooseMenuButton
+onready var curve_button     : ChooseMenuButton    = $Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelCurve/VC/ChooseMenuButton
+onready var delete_button    : Button              = $Panel/HC/CRUDE_Panel/VC/DeleteButton
+onready var save_button      : Button              = $Panel/HC/CRUDE_Panel/VC/SaveButtom
+
+# ── state ────────────────────────────────────────────────────────────────────
+## Null = new unsaved exercise. Non-null = loaded from the database.
+var _exercise = null
+
+# ── lifecycle ────────────────────────────────────────────────────────────────
+func _ready():
+	intensity_button.gui_root_path = data_menu_root_path
+	curve_button.gui_root_path = data_menu_root_path
+	name_input.gui_root_path = data_menu_root_path
+	target_button.gui_root_path = data_menu_root_path
+	
+	save_button.connect(\"pressed\", self, \"_on_save_pressed\")
+	delete_button.connect(\"pressed\", self, \"_on_delete_pressed\")
+
+	# All inputs that affect save-button validity
+	name_input.connect(\"text_changed\", self, \"_on_any_changed\")
+	target_button.connect(\"option_changed\", self, \"_on_target_changed\")
+	intensity_button.connect(\"option_changed\", self, \"_on_any_changed\")
+	curve_button.connect(\"option_changed\", self, \"_on_any_changed\")
+	bodyweight_button.connect(\"item_selected\", self, \"_on_any_changed\")
+	isolation_button.connect(\"item_selected\", self, \"_on_any_changed\")
+	# ValueInput doesn't block saving but wire for completeness
+	input_bot_range.connect(\"value_changed\", self, \"_on_any_changed\")
+	input_top_range.connect(\"value_changed\", self, \"_on_any_changed\")
+
+	_refresh_buttons()
+
+func _on_target_changed(opt):
+	_apply_muscle_color(opt)
+	_on_any_changed()
+
+# ── public API ───────────────────────────────────────────────────────────────
+func load_exercise_resource(exercise):
+	_exercise = exercise
+
+	name_input.current_text = exercise.name
+	name_input.text         = exercise.name
+
+	target_button.current_option = exercise.target_muscle
+	target_button.text           = exercise.target_muscle
+	_apply_muscle_color(exercise.target_muscle)
+
+	var intensity_str = ExerciseResource.Intensity.keys()[exercise.intensity]
+	intensity_button.current_option = intensity_str
+	intensity_button.text = intensity_str
+
+	var tension_str = ExerciseResource.TensionProfile.keys()[exercise.tension_profile]
+	curve_button.current_option = tension_str
+	curve_button.text = tension_str
+
+	bodyweight_button.select(0 if exercise.bodyweight else 1)
+	isolation_button.select(0 if exercise.isolation  else 1)
+
+	input_bot_range.value = exercise.rep_range.x
+	input_bot_range.update_text()
+	input_top_range.value = exercise.rep_range.y
+	input_top_range.update_text()
+
+	_refresh_buttons()
+
+# ── validation ───────────────────────────────────────────────────────────────
+func _all_fields_filled():
+	if name_input.current_text.strip_edges() == \"\":
+		return false
+	if target_button.current_option == \"\":
+		return false
+	if intensity_button.current_option == \"\":
+		return false
+	if curve_button.current_option == \"\":
+		return false
+	if bodyweight_button.get_selected_id() == -1:
+		return false
+	if isolation_button.get_selected_id() == -1:
+		return false
+	return true
+
+func _refresh_buttons():
+	save_button.disabled   = not _all_fields_filled()
+	delete_button.disabled = _exercise == null
+
+# ── signal callbacks ─────────────────────────────────────────────────────────
+# option_changed(String), text_changed(String), value_changed(float)
+# — default param lets one handler cover all three signatures
+func _on_any_changed(_val = null):
+	_refresh_buttons()
+
+# ── button handlers ──────────────────────────────────────────────────────────
+func _on_save_pressed():
+	if not _all_fields_filled():
+		return
+
+	var tension   = ExerciseResource.TensionProfile[curve_button.current_option]
+	var intensity = ExerciseResource.Intensity[intensity_button.current_option]
+	var bw = bodyweight_button.get_item_text(bodyweight_button.get_selected_id()) == \"True\"
+	var iso = isolation_button.get_item_text(isolation_button.get_selected_id()) == \"True\"
+	var rep_bot  = int(input_bot_range.value)
+	var rep_top  = int(input_top_range.value)
+
+	if _exercise == null:
+		# CREATE
+		_exercise = DataManager.create_exercise(
+			name_input.current_text.strip_edges(),
+			target_button.current_option,
+			bw, tension, intensity, iso,
+			rep_bot, rep_top
+		)
+	else:
+		# UPDATE
+		_exercise.name            = name_input.current_text.strip_edges()
+		_exercise.target_muscle   = target_button.current_option
+		_exercise.bodyweight      = bw
+		_exercise.isolation       = iso
+		_exercise.tension_profile = tension
+		_exercise.intensity       = intensity
+		_exercise.rep_range       = Vector2(rep_bot, rep_top)
+		DataManager.save_exercises()
+
+	NotificationManager.notify(\"Exercise Saved\")
+	_refresh_buttons()
+
+func _on_delete_pressed():
+	if _exercise == null:
+		return
+	DataManager.delete_exercise(_exercise.id)
+	_exercise = null
+	NotificationManager.notify(\"Exercise Deleted\")
+	queue_free()
+
+
+func _apply_muscle_color(muscle):
+	var color = MuscleData.get_color(muscle)
+	var is_default = muscle == \"\" or not MuscleData.MUSCLE_COLORS.has(muscle)
+
+	for btn in [target_button, name_input]:
+		if is_default:
+			btn.remove_color_override(\"font_color\")
+			btn.remove_stylebox_override(\"normal\")
+			btn.remove_stylebox_override(\"hover\")
+			btn.remove_stylebox_override(\"pressed\")
+		else:
+			var style = StyleBoxFlat.new()
+			style.bg_color = color
+			btn.add_color_override(\"font_color\", Color(0, 0, 0, 1))  # BLACK
+			btn.add_stylebox_override(\"normal\", style)
+			# slightly darkened tint for hover/pressed feedback
+			var style_hover = style.duplicate()
+			style_hover.bg_color = color.darkened(0.1)
+			btn.add_stylebox_override(\"hover\", style_hover)
+			var style_pressed = style.duplicate()
+			style_pressed.bg_color = color.darkened(0.2)
+			btn.add_stylebox_override(\"pressed\", style_pressed)
+"
+
+[sub_resource type="GDScript" id=1]
+script/source = "extends OptionButton
+
+func _ready():
+	# Clear any existing items
+	clear()
+	
+	# Add options
+	add_item(\"True\", 0)
+	add_item(\"False\", 1)
+	
+"
+
+[sub_resource type="GDScript" id=2]
+script/source = "extends OptionButton
+
+func _ready():
+	# Clear any existing items
+	clear()
+	
+	# Add options
+	add_item(\"True\", 0)
+	add_item(\"False\", 1)
+	
+"
+
+[node name="ExerciseRow" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 0.208
+margin_bottom = 0.159996
+rect_min_size = Vector2( 0, 100 )
+theme = ExtResource( 3 )
+script = SubResource( 3 )
+
+[node name="Panel" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="HC" type="HBoxContainer" parent="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="ChooseMenuButton" type="Button" parent="Panel/HC"]
+margin_right = 125.0
+margin_bottom = 100.0
+rect_min_size = Vector2( 125, 0 )
+text = "Target"
+script = ExtResource( 1 )
+choose_menu_scene = ExtResource( 2 )
+options = [ "Chest", "Back", "Quads", "Hamstrings", "Glutes", "Shoulders", "Biceps", "Triceps", "Abs", "Calves", "Forearms" ]
+placeholder_text = "Target"
+button_size = Vector2( 150, 100 )
+
+[node name="MainContent" type="Panel" parent="Panel/HC"]
+margin_left = 125.0
+margin_right = 750.0
+margin_bottom = 100.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/MainContent"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="LabelPanel" type="Panel" parent="Panel/HC/MainContent/VC"]
+margin_right = 625.0
+margin_bottom = 33.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.5
+
+[node name="ExerciseNameLabel" type="Button" parent="Panel/HC/MainContent/VC/LabelPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Exercise Name"
+script = ExtResource( 4 )
+keyboard_scene = ExtResource( 5 )
+placeholder_text = "Exercise Name"
+
+[node name="InputsPanelContainer" type="Panel" parent="Panel/HC/MainContent/VC"]
+margin_top = 33.0
+margin_right = 625.0
+margin_bottom = 100.0
+size_flags_vertical = 3
+
+[node name="HC" type="HBoxContainer" parent="Panel/HC/MainContent/VC/InputsPanelContainer"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="InputPanelRepRange" type="Panel" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC"]
+margin_right = 125.0
+margin_bottom = 67.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelRepRange"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelRepRange/VC"]
+margin_right = 125.0
+margin_bottom = 17.0
+text = "Bot       Top"
+align = 1
+valign = 1
+
+[node name="HC" type="HBoxContainer" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelRepRange/VC"]
+margin_top = 21.0
+margin_right = 125.0
+margin_bottom = 67.0
+size_flags_vertical = 3
+custom_constants/separation = 0
+
+[node name="InputBotRange" type="Button" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelRepRange/VC/HC"]
+margin_right = 62.0
+margin_bottom = 46.0
+size_flags_horizontal = 3
+script = ExtResource( 6 )
+value = 1.0
+min_value = 1.0
+max_value = 30.0
+
+[node name="InputTopRange" type="Button" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelRepRange/VC/HC"]
+margin_left = 62.0
+margin_right = 125.0
+margin_bottom = 46.0
+size_flags_horizontal = 3
+script = ExtResource( 6 )
+value = 1.0
+min_value = 1.0
+max_value = 40.0
+
+[node name="InputPanelBodyweight" type="Panel" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC"]
+margin_left = 125.0
+margin_right = 250.0
+margin_bottom = 67.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelBodyweight"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="Label" type="Label" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelBodyweight/VC"]
+margin_right = 125.0
+margin_bottom = 17.0
+text = "Is Bodyweight?"
+align = 1
+valign = 1
+
+[node name="InputBodyWeight" type="OptionButton" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelBodyweight/VC"]
+margin_top = 17.0
+margin_right = 125.0
+margin_bottom = 67.0
+size_flags_vertical = 3
+align = 1
+script = SubResource( 1 )
+
+[node name="InputPanelIsolation" type="Panel" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC"]
+margin_left = 250.0
+margin_right = 375.0
+margin_bottom = 67.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelIsolation"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="Label" type="Label" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelIsolation/VC"]
+margin_right = 125.0
+margin_bottom = 17.0
+text = "Is Isolation?"
+align = 1
+valign = 1
+
+[node name="InputIsolation" type="OptionButton" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelIsolation/VC"]
+margin_top = 17.0
+margin_right = 125.0
+margin_bottom = 67.0
+size_flags_vertical = 3
+align = 1
+script = SubResource( 2 )
+
+[node name="InputPanelIntensity" type="Panel" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC"]
+margin_left = 375.0
+margin_right = 500.0
+margin_bottom = 67.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelIntensity"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="Label" type="Label" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelIntensity/VC"]
+margin_right = 125.0
+margin_bottom = 17.0
+text = "Intensity"
+align = 1
+valign = 1
+
+[node name="ChooseMenuButton" type="Button" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelIntensity/VC"]
+margin_top = 17.0
+margin_right = 125.0
+margin_bottom = 67.0
+size_flags_vertical = 3
+text = "Select..."
+script = ExtResource( 1 )
+choose_menu_scene = ExtResource( 2 )
+options = [ "EASY", "MEDIUM", "HARD" ]
+
+[node name="InputPanelCurve" type="Panel" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC"]
+margin_left = 500.0
+margin_right = 625.0
+margin_bottom = 67.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelCurve"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="Label" type="Label" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelCurve/VC"]
+margin_right = 125.0
+margin_bottom = 17.0
+text = "Curve"
+align = 1
+valign = 1
+
+[node name="ChooseMenuButton" type="Button" parent="Panel/HC/MainContent/VC/InputsPanelContainer/HC/InputPanelCurve/VC"]
+margin_top = 17.0
+margin_right = 125.0
+margin_bottom = 67.0
+size_flags_vertical = 3
+text = "Select..."
+script = ExtResource( 1 )
+choose_menu_scene = ExtResource( 2 )
+options = [ "CONCENTRIC", "ECCENTRIC", "ISOMETRIC" ]
+
+[node name="CRUDE_Panel" type="Panel" parent="Panel/HC"]
+margin_left = 750.0
+margin_right = 800.0
+margin_bottom = 100.0
+rect_min_size = Vector2( 50, 0 )
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/CRUDE_Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="DeleteButton" type="Button" parent="Panel/HC/CRUDE_Panel/VC"]
+margin_right = 50.0
+margin_bottom = 48.0
+size_flags_vertical = 3
+icon = ExtResource( 7 )
+expand_icon = true
+
+[node name="SaveButtom" type="Button" parent="Panel/HC/CRUDE_Panel/VC"]
+margin_top = 52.0
+margin_right = 50.0
+margin_bottom = 100.0
+size_flags_vertical = 3
+icon = ExtResource( 8 )
+icon_align = 1
+expand_icon = true

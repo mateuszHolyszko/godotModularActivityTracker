@@ -1,0 +1,397 @@
+[gd_scene load_steps=10 format=2]
+
+[ext_resource path="res://elements/ValueInput/ValueInput.gd" type="Script" id=1]
+[ext_resource path="res://assets/style/new_dynamicfont.tres" type="DynamicFont" id=2]
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=3]
+
+[sub_resource type="GDScript" id=4]
+script/source = "extends Control
+
+signal node_ready 
+signal set_initialized
+
+# --------------------
+# DATA
+# --------------------
+var session_model = null
+var exercise_idx = 0
+var set_idx = 0
+var set_data = null
+var previous_set = null
+var edited_flag = 0 # Use this flag when saving session (discard sets that havent been edited)
+
+var exercise = null
+
+# --------------------
+# UI NODES
+# --------------------
+onready var set_root 			   = $\".\"
+onready var previous_weight_label = $Panel/HC/MainPanel/VC/WeightPanel/HC/PreviousWeightPanel/PreviousWeightLabel
+onready var previous_reps_label   = $Panel/HC/MainPanel/VC/RepsPanel/HC/PreviousRepsPanel/PreviousRepsLabel
+onready var value_input_weight    = $Panel/HC/MainPanel/VC/WeightPanel/HC/InputWeightPanel/ValueInputWeight
+onready var value_input_reps      = $Panel/HC/MainPanel/VC/RepsPanel/HC/InputRepsPanel/ValueInputReps
+onready var set_num_label         = $Panel/HC/SetNumPanel/HC/SetNumLabel
+onready var set_num_panel         = $Panel/HC/SetNumPanel
+
+# Adjust it if exercise is bodyweight
+onready var weight_label 		   = $Panel/HC/MainPanel/VC/WeightPanel/HC/LabelPanel/MC/Label
+
+func _ready():
+	# Emit node_ready signal at the end of _ready
+	emit_signal(\"node_ready\")
+
+
+# ========================
+# INIT
+# ========================
+func initialize(model, idx, exercise_idx):
+	session_model = model
+	set_idx = idx
+	self.exercise_idx = exercise_idx
+	exercise = session_model.exercises[exercise_idx]
+	
+	previous_set = session_model.sets[exercise_idx][set_idx]
+	print(\"				Retrived Set for set \", set_idx, \" R: \", previous_set.reps, \" W: \", previous_set.weight)
+	
+	_connect_signals()
+	emit_signal(\"set_initialized\")
+
+# ========================
+# SIGNALS
+# ========================
+func _connect_signals():
+	session_model.connect(\"set_added\", self, \"_on_set_changed\")
+	session_model.connect(\"set_removed\", self, \"_on_set_changed\")
+	session_model.connect(\"set_edited\", self, \"_on_set_edited\")
+	
+	# Connect to the node_ready signal
+	connect(\"node_ready\", self, \"_on_node_ready\")
+
+
+# ========================
+# NODE READY HANDLER
+# ========================
+func _on_node_ready():
+	# Set Labels
+	set_num_label.text = str(set_idx + 1)
+	previous_weight_label.text = str(previous_set.weight)
+	previous_reps_label.text = str(previous_set.reps)
+	
+	# Set valueInputs to previous set values
+	value_input_weight.value = previous_set.weight
+	value_input_weight.update_text()
+	value_input_reps.value = previous_set.reps
+	value_input_reps.update_text()
+	
+	# connect inputs/buttons
+	value_input_weight.connect(\"value_confirmed\", self, \"_on_weight_changed\")
+	value_input_reps.connect(\"value_confirmed\", self, \"_on_reps_changed\")
+	
+	# set SetNumPanel color based on the exercise target
+	var color = MuscleData.get_color(exercise.target_muscle)
+	color = color.darkened(0.5)
+	
+	var style = StyleBoxFlat.new()
+	style.bg_color = color
+	set_num_panel.add_stylebox_override(\"panel\", style)
+	
+	# check if its bodyweight exercise if so take last know weight (saved in session model at .lastWeight)
+	if exercise.bodyweight:
+		weight_label.text = \"Weight bw: \" + str(session_model.lastWeight)
+	else:
+		weight_label.text = \"Weight\"
+	
+	# Make set semi transparent to indicate it has not been edited yet
+	set_root.modulate.a = 0.4  # Semi-transparent
+	
+	# If its a first set of first exercise, grab foucs to weightinput onready
+	if exercise_idx == 0 and set_idx == 0:
+		value_input_weight.grab_focus()
+	
+
+# ========================
+# SIGNAL HANDLERS
+# ========================
+func _on_set_changed(idx, _a = null):
+	pass
+	
+
+
+func _on_set_edited(idx, set_number, updated_set):
+	pass
+
+
+# ========================
+# INPUT HANDLERS
+# ========================
+func _on_weight_changed(value):
+	session_model.edit_set(
+		exercise_idx,
+		set_idx,
+		value,
+		value_input_reps.value
+	)
+	# Make set opaqe to indicate it has been edited 
+	set_root.modulate.a = 1
+	# Switch flag
+	edited_flag = 1
+
+
+func _on_reps_changed(value):
+	session_model.edit_set(
+		exercise_idx,
+		set_idx,
+		value_input_weight.value,
+		value
+	)
+	# Make set opaqe to indicate it has been edited 
+	set_root.modulate.a = 1
+	# Switch flag
+	edited_flag = 1
+"
+
+[sub_resource type="DynamicFontData" id=1]
+font_path = "res://assets/fonts/VT323-Regular.ttf"
+
+[sub_resource type="DynamicFont" id=2]
+size = 34
+outline_color = Color( 0, 0, 0, 1 )
+font_data = SubResource( 1 )
+
+[sub_resource type="StyleBoxEmpty" id=6]
+
+[sub_resource type="StyleBoxFlat" id=3]
+bg_color = Color( 0.141176, 0.141176, 0.141176, 1 )
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color( 1, 1, 1, 1 )
+
+[sub_resource type="GDScript" id=5]
+script/source = "extends TextureRect
+
+onready var root = $\"../../../../../../../../../..\"
+onready var ValueInputReps = $\"../../../../InputRepsPanel/ValueInputReps\"
+
+var downArrow = \"res://assets/icons/chevron-down-svgrepo-com.svg\"
+var upArrow = \"res://assets/icons/chevron-up-svgrepo-com.svg\"
+
+# Called when the node enters the scene tree for the first time.
+func _ready():
+	ValueInputReps.connect(\"value_confirmed\", self, \"_adjust_arrow_icon\")
+
+func _adjust_arrow_icon(numberOfReps):
+	var session = root.session_model
+	var exercise = session.exercises[root.exercise_idx]
+	
+	# Check if exercise.rep_range vector is bigger or smaller then number of reps, 
+	# then adjust textureRect texture accordingly (or leave it blank if it fits the range)
+	
+	var rep_range = exercise.rep_range
+	var min_reps = rep_range.x
+	var max_reps = rep_range.y
+	
+	if numberOfReps < min_reps:
+		texture = load(downArrow)
+		NotificationManager.notify(\"Too few reps\\nRecommend lowering weight\")
+	elif numberOfReps > max_reps:
+		texture = load(upArrow)
+		NotificationManager.notify(\"Too many reps\\nRecommend increasing weight\")
+	else:
+		texture = null
+"
+
+[node name="ExerciseSessionRowSet" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 0.146
+margin_bottom = -0.0800095
+rect_min_size = Vector2( 0, 70 )
+theme = ExtResource( 3 )
+script = SubResource( 4 )
+
+[node name="Panel" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="HC" type="HBoxContainer" parent="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="SetNumPanel" type="Panel" parent="Panel/HC"]
+margin_right = 100.0
+margin_bottom = 70.0
+rect_min_size = Vector2( 100, 0 )
+
+[node name="HC" type="HBoxContainer" parent="Panel/HC/SetNumPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+alignment = 1
+
+[node name="Label" type="Label" parent="Panel/HC/SetNumPanel/HC"]
+margin_left = 20.0
+margin_top = 17.0
+margin_right = 62.0
+margin_bottom = 52.0
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+custom_fonts/font = SubResource( 2 )
+text = "Set"
+
+[node name="SetNumLabel" type="Label" parent="Panel/HC/SetNumPanel/HC"]
+margin_left = 66.0
+margin_top = 17.0
+margin_right = 80.0
+margin_bottom = 52.0
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+custom_fonts/font = SubResource( 2 )
+text = "0"
+
+[node name="MainPanel" type="Panel" parent="Panel/HC"]
+margin_left = 100.0
+margin_right = 800.0
+margin_bottom = 70.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/MainPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="WeightPanel" type="Panel" parent="Panel/HC/MainPanel/VC"]
+margin_right = 700.0
+margin_bottom = 35.0
+size_flags_vertical = 3
+custom_styles/panel = SubResource( 6 )
+
+[node name="HC" type="HBoxContainer" parent="Panel/HC/MainPanel/VC/WeightPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="LabelPanel" type="Panel" parent="Panel/HC/MainPanel/VC/WeightPanel/HC"]
+margin_right = 296.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.45
+
+[node name="MC" type="MarginContainer" parent="Panel/HC/MainPanel/VC/WeightPanel/HC/LabelPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 5
+custom_constants/margin_top = 5
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 5
+
+[node name="Label" type="Label" parent="Panel/HC/MainPanel/VC/WeightPanel/HC/LabelPanel/MC"]
+margin_left = 10.0
+margin_top = 5.0
+margin_right = 291.0
+margin_bottom = 30.0
+custom_fonts/font = ExtResource( 2 )
+text = "Weight"
+
+[node name="InputWeightPanel" type="Panel" parent="Panel/HC/MainPanel/VC/WeightPanel/HC"]
+margin_left = 300.0
+margin_right = 564.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.4
+
+[node name="ValueInputWeight" type="Button" parent="Panel/HC/MainPanel/VC/WeightPanel/HC/InputWeightPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource( 1 )
+step = 0.1
+max_value = 300.0
+
+[node name="PreviousWeightPanel" type="Panel" parent="Panel/HC/MainPanel/VC/WeightPanel/HC"]
+margin_left = 568.0
+margin_right = 700.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.2
+custom_styles/panel = SubResource( 3 )
+
+[node name="PreviousWeightLabel" type="Label" parent="Panel/HC/MainPanel/VC/WeightPanel/HC/PreviousWeightPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_colors/font_color = Color( 0.592157, 0.592157, 0.592157, 1 )
+custom_fonts/font = ExtResource( 2 )
+text = "0"
+align = 1
+valign = 1
+
+[node name="RepsPanel" type="Panel" parent="Panel/HC/MainPanel/VC"]
+margin_top = 35.0
+margin_right = 700.0
+margin_bottom = 70.0
+size_flags_vertical = 3
+custom_styles/panel = SubResource( 6 )
+
+[node name="HC" type="HBoxContainer" parent="Panel/HC/MainPanel/VC/RepsPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="LabelPanel" type="Panel" parent="Panel/HC/MainPanel/VC/RepsPanel/HC"]
+margin_right = 296.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.45
+
+[node name="MC" type="MarginContainer" parent="Panel/HC/MainPanel/VC/RepsPanel/HC/LabelPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 5
+custom_constants/margin_top = 5
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 5
+
+[node name="HC" type="HBoxContainer" parent="Panel/HC/MainPanel/VC/RepsPanel/HC/LabelPanel/MC"]
+margin_left = 10.0
+margin_top = 5.0
+margin_right = 291.0
+margin_bottom = 30.0
+
+[node name="Label" type="Label" parent="Panel/HC/MainPanel/VC/RepsPanel/HC/LabelPanel/MC/HC"]
+margin_right = 40.0
+margin_bottom = 25.0
+custom_fonts/font = ExtResource( 2 )
+text = "Reps"
+
+[node name="Arrow" type="TextureRect" parent="Panel/HC/MainPanel/VC/RepsPanel/HC/LabelPanel/MC/HC"]
+margin_left = 44.0
+margin_right = 64.0
+margin_bottom = 25.0
+rect_min_size = Vector2( 20, 20 )
+expand = true
+script = SubResource( 5 )
+
+[node name="InputRepsPanel" type="Panel" parent="Panel/HC/MainPanel/VC/RepsPanel/HC"]
+margin_left = 300.0
+margin_right = 564.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.4
+
+[node name="ValueInputReps" type="Button" parent="Panel/HC/MainPanel/VC/RepsPanel/HC/InputRepsPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource( 1 )
+max_value = 40.0
+
+[node name="PreviousRepsPanel" type="Panel" parent="Panel/HC/MainPanel/VC/RepsPanel/HC"]
+margin_left = 568.0
+margin_right = 700.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.2
+custom_styles/panel = SubResource( 3 )
+
+[node name="PreviousRepsLabel" type="Label" parent="Panel/HC/MainPanel/VC/RepsPanel/HC/PreviousRepsPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_colors/font_color = Color( 0.592157, 0.592157, 0.592157, 1 )
+custom_fonts/font = ExtResource( 2 )
+text = "0"
+align = 1
+valign = 1

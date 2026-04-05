@@ -1,0 +1,303 @@
+[gd_scene load_steps=6 format=2]
+
+[ext_resource path="res://elements/ExercisePickerDialog/ChooseExerciseButton.gd" type="Script" id=1]
+[ext_resource path="res://elements/ExercisePickerDialog/ExercisePickerDialog.tscn" type="PackedScene" id=2]
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=3]
+[ext_resource path="res://assets/icons/chevron-right-svgrepo-com.svg" type="Texture" id=4]
+
+[sub_resource type="GDScript" id=1]
+script/source = "extends Control
+
+signal node_ready
+signal setOffsetToExercise(ex_id)
+
+var session_model = null
+var exercise_idx = 0
+var exercise = null
+var set_rows = []  # Array to store set row instances
+
+onready var set_container = $Panel/HC/PanelMainContent/VC/Panel/VSetBoxContainer
+onready var main_control = $\".\"
+onready var exercise_button = $Panel/HC/PanelMainContent/VC/ExerciseButton
+onready var skip_exercise_button = $Panel/HC/SkipExerciseButton
+
+var EXERCISE_ROW_HEIGHT = 0
+const ROW_HEIGHT = 70
+const ADD_BUTTON_HEIGHT = 30
+const EXERCISE_SESSION_ROW_SET_SCENE = preload(\"res://scenes/SessionMenu/DynamicElements/ExerciseSessionRowSet.tscn\")
+const ADD_SET_ROW_BUTTON_SCENE = preload(\"res://scenes/SessionMenu/DynamicElements/AddSetButton.tscn\")
+
+func _ready():
+	exercise_button.gui_root_path = MenuManager.main_control.get_path()
+	
+	# Style the exercise button with the muscle color
+	_update_exercise_button_style()
+	
+	exercise_button.text = exercise.name
+	
+	# Connect to the exercise switch and skip (cant be done in connect signals since the button needs to be loaded)
+	exercise_button.connect(\"exercise_selected\", self, \"_on_exercise_switched\")
+	skip_exercise_button.connect(\"pressed\", self, \"_on_skip_exercise_pressed\")
+	
+	# Emit node_ready signal at the end of _ready
+	emit_signal(\"node_ready\")
+
+# ========================
+# INIT
+# ========================
+func initialize(model, idx):
+	session_model = model
+	exercise_idx = idx # Using model can get which exercise is this row
+	exercise = session_model.exercises[exercise_idx]
+	
+	_connect_signals()
+
+	print(\"		ExerciseRow: init idx =\", idx)
+	
+	## CREATE SETS
+	# sets[ exercise_idx ] -> returns array with sets
+	var exercise_sets = session_model.sets[exercise_idx]
+	for set_idx in range(exercise_sets.size()):
+		var set_row = EXERCISE_SESSION_ROW_SET_SCENE.instance()
+		set_row.initialize(session_model, set_idx, exercise_idx)
+		print(\"				ExerciseRow: set_idx = \", set_idx, \"  Ex_idx: \", exercise_idx)
+		set_rows.append(set_row)  # Store the row in array
+
+# ========================
+# SIGNAL CONNECTIONS
+# ========================
+func _connect_signals():
+	session_model.connect(\"set_added\", self, \"_on_set_added\")
+	session_model.connect(\"set_removed\", self, \"_on_set_removed\")
+	session_model.connect(\"exercise_changed\", self, \"_on_exercise_changed\")
+	
+	# Connect to the node_ready signal
+	connect(\"node_ready\", self, \"_on_node_ready\")
+
+# ========================
+# NODE READY HANDLER
+# ========================
+func _on_node_ready():
+	# Add all stored set rows as children to set_container
+	for set_row in set_rows:
+		set_container.add_child(set_row)
+		# Adjust conteiner size
+		EXERCISE_ROW_HEIGHT = EXERCISE_ROW_HEIGHT + ROW_HEIGHT
+	# At the end of VC add button
+	var add_button = ADD_SET_ROW_BUTTON_SCENE.instance()
+	add_button.initialize(session_model, exercise_idx)
+	set_container.add_child(add_button)
+	
+	main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_BUTTON_HEIGHT + 30
+
+# ========================
+# SIGNAL HANDLERS
+# ========================
+func _on_set_added(idx, set_res):
+	# Only handle sets for this exercise
+	if idx != exercise_idx:
+		return
+	
+	var set_row = EXERCISE_SESSION_ROW_SET_SCENE.instance()
+	# Connect to the set_row's node_ready signal
+	set_row.connect(\"set_initialized\", self, \"_on_new_set_row_ready\")
+	set_row.initialize(session_model, set_res.set_number-1, idx)
+	
+	set_rows.append(set_row)
+	
+
+func _on_new_set_row_ready():
+	yield(get_tree().create_timer(0.1), \"timeout\") # Wait for set to be ready ## TODO: Some better system, this might not work on slower stuff
+	
+	var new_row = set_rows[-1]
+	
+	# Find the add button (assuming it's the last child)
+	var add_button = set_container.get_child(set_container.get_child_count() - 1)
+	
+	# Insert the new row before the add button
+	set_container.add_child(new_row)
+	set_container.move_child(new_row, set_container.get_child_count() - 2)  # Move to position before add button
+	
+	# Update the height
+	EXERCISE_ROW_HEIGHT = EXERCISE_ROW_HEIGHT + ROW_HEIGHT
+	main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_BUTTON_HEIGHT + 30
+
+
+func _on_set_removed(idx, set_number):
+	# Only handle sets for this exercise
+	if idx != exercise_idx:
+		return
+	
+	# Find and remove the set row with the matching set number
+	for i in range(set_rows.size()):
+		var set_row = set_rows[i]
+		# You'll need to add a method to get the set number from the set row
+		# Assuming you have a get_set_number() method or similar
+		if set_row.set_number == set_number:  # You'll need to expose set_number in the set row
+			# Remove from container
+			if set_row.get_parent() == set_container:
+				set_container.remove_child(set_row)
+			# Remove from array
+			set_rows.remove(i)
+			# Update height
+			EXERCISE_ROW_HEIGHT = EXERCISE_ROW_HEIGHT - ROW_HEIGHT
+			main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_BUTTON_HEIGHT + 30
+			set_row.queue_free()
+			break
+
+func _on_exercise_switched(_target, exercise_name):
+	# This calls the model which will emit exercise_changed signal
+	session_model.change_exercise(exercise_idx, DataManager.get_exercise_by_name( exercise_name ))
+
+func _on_exercise_changed(idx):
+	# Check if we are the affected exercise row
+	if idx != exercise_idx:
+		return
+	
+	# Update the exercise reference
+	exercise = session_model.exercises[exercise_idx]
+	
+	# Update the exercise button
+	exercise_button.text = exercise.name
+	
+	# Update the button style with the new muscle color
+	_update_exercise_button_style()
+	
+	# Clear all existing set rows
+	_clear_all_set_rows()
+	
+	# Recreate sets for the new exercise
+	_recreate_sets()
+	
+func _on_skip_exercise_pressed():
+	# If there is no next exercise, focus on finish button
+	# Else put offset of scrollContainer to frame next ex_row
+	
+	emit_signal(\"setOffsetToExercise\", exercise_idx+1)
+	pass
+
+func _update_exercise_button_style():
+	\"\"\"Update the exercise button style based on the current exercise's target muscle\"\"\"
+	var style = StyleBoxFlat.new()
+	style.bg_color = MuscleData.MUSCLE_COLORS.get(exercise.target_muscle, Color.white)
+	style.set_border_width_all(2)
+	style.border_color = Color.white
+
+	exercise_button.add_stylebox_override(\"normal\", style)
+	exercise_button.add_stylebox_override(\"hover\", style)
+	exercise_button.add_stylebox_override(\"pressed\", style)
+	exercise_button.add_color_override(\"font_color\", Color.black)
+
+func _clear_all_set_rows():
+	\"\"\"Clear all set rows from the container and array\"\"\"
+	# Remove all set rows from container
+	for set_row in set_rows:
+		if set_row.get_parent() == set_container:
+			set_container.remove_child(set_row)
+		set_row.queue_free()
+	
+	# Clear the array
+	set_rows.clear()
+	
+	# Reset the height counter
+	EXERCISE_ROW_HEIGHT = 0
+
+func _recreate_sets():
+	\"\"\"Recreate set rows for the new exercise\"\"\"
+	# Get the sets for this exercise
+	var exercise_sets = session_model.sets[exercise_idx]
+	
+	# Find the add button (should be the last child)
+	var add_button = null
+	if set_container.get_child_count() > 0:
+		add_button = set_container.get_child(set_container.get_child_count() - 1)
+	
+	# Create new set rows
+	for set_idx in range(exercise_sets.size()):
+		var set_row = EXERCISE_SESSION_ROW_SET_SCENE.instance()
+		set_row.initialize(session_model, set_idx, exercise_idx)
+		
+		# Add to array
+		set_rows.append(set_row)
+		
+		# Add to container before the add button
+		if add_button and add_button.get_parent() == set_container:
+			set_container.add_child(set_row)
+			# Move before the add button
+			set_container.move_child(set_row, set_container.get_child_count() - 2)
+		else:
+			# If no add button exists (shouldn't happen normally), just add at the end
+			set_container.add_child(set_row)
+		
+		# Update height
+		EXERCISE_ROW_HEIGHT += ROW_HEIGHT
+	
+	# Update the container size
+	main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_BUTTON_HEIGHT + 30
+
+# Optional: Add this method to clean up when the exercise row is removed
+func _exit_tree():
+	\"\"\"Clean up when the node is removed\"\"\"
+	# Disconnect signals to prevent memory leaks
+	if session_model:
+		if session_model.is_connected(\"set_added\", self, \"_on_set_added\"):
+			session_model.disconnect(\"set_added\", self, \"_on_set_added\")
+		if session_model.is_connected(\"set_removed\", self, \"_on_set_removed\"):
+			session_model.disconnect(\"set_removed\", self, \"_on_set_removed\")
+		if session_model.is_connected(\"exercise_changed\", self, \"_on_exercise_changed\"):
+			session_model.disconnect(\"exercise_changed\", self, \"_on_exercise_changed\")
+"
+
+[node name="ExerciseSessionRow" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+rect_min_size = Vector2( 0, 100 )
+theme = ExtResource( 3 )
+script = SubResource( 1 )
+
+[node name="Panel" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="HC" type="HBoxContainer" parent="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="PanelMainContent" type="Panel" parent="Panel/HC"]
+margin_right = 775.0
+margin_bottom = 480.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="Panel/HC/PanelMainContent"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="ExerciseButton" type="Button" parent="Panel/HC/PanelMainContent/VC"]
+margin_right = 775.0
+margin_bottom = 35.0
+rect_min_size = Vector2( 0, 35 )
+size_flags_horizontal = 5
+size_flags_vertical = 5
+script = ExtResource( 1 )
+picker_scene = ExtResource( 2 )
+
+[node name="Panel" type="Panel" parent="Panel/HC/PanelMainContent/VC"]
+margin_top = 35.0
+margin_right = 775.0
+margin_bottom = 480.0
+size_flags_vertical = 3
+
+[node name="VSetBoxContainer" type="VBoxContainer" parent="Panel/HC/PanelMainContent/VC/Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="SkipExerciseButton" type="Button" parent="Panel/HC"]
+margin_left = 775.0
+margin_right = 800.0
+margin_bottom = 480.0
+rect_min_size = Vector2( 25, 0 )
+icon = ExtResource( 4 )
+expand_icon = true

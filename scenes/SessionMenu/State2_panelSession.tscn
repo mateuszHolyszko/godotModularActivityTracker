@@ -1,0 +1,599 @@
+[gd_scene load_steps=10 format=2]
+
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=1]
+[ext_resource path="res://scenes/SessionMenu/State2_panelSession.gd" type="Script" id=2]
+[ext_resource path="res://assets/style/new_dynamicfont.tres" type="DynamicFont" id=3]
+[ext_resource path="res://scripts/scroll_input_catch.gd" type="Script" id=4]
+
+[sub_resource type="GDScript" id=2]
+script/source = "extends Panel
+
+onready var main_control = $\"../..\"
+onready var start_time_label = $HC/StartTimePanel/HC/StartTimeLabel
+onready var elapsed_time_label = $HC/ElapsedTimePanel2/HC/ElapsedTimeLabel
+onready var average_time_label = $HC/AverageTimePanel3/HC/AverageTimeLabel
+
+var session_model = null
+var time_zone_offset = 0
+
+# Called when the node enters the scene tree for the first time.
+func _ready():
+	# Get the local timezone offset (in seconds)
+	var local_time_dict = OS.get_time()
+	var utc_time_dict = OS.get_time(true)
+	
+	# Calculate offset in seconds
+	var local_total = local_time_dict.hour * 3600 + local_time_dict.minute * 60 + local_time_dict.second
+	var utc_total = utc_time_dict.hour * 3600 + utc_time_dict.minute * 60 + utc_time_dict.second
+	time_zone_offset = local_total - utc_total
+	
+	# Adjust for day boundary crossing
+	if time_zone_offset < -43200:  # Less than -12 hours
+		time_zone_offset += 86400
+	elif time_zone_offset > 43200:  # More than 12 hours
+		time_zone_offset -= 86400
+	
+	# Connect to the main control's signal
+	if main_control and main_control.has_signal(\"session_started\"):
+		main_control.connect(\"session_started\", self, \"_on_session_started\")
+	else:
+		push_error(\"Could not find main control or session_started signal\")
+
+func _on_session_started(session):
+	print(\"Session info panel: session started signal received\")
+	session_model = session
+	update_labels()
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(_delta):
+	# Update elapsed time more frequently when session is active
+	if session_model and session_model.start_time > 0 and session_model.end_time == 0:
+		update_elapsed_time()
+
+func update_labels():
+	if not session_model:
+		print(\"Session info panel: no session model\")
+		return
+	
+	print(\"Session info panel: updating labels\")
+	update_start_time()
+	update_elapsed_time()
+	update_average_time()
+
+func update_start_time():
+	if session_model.start_time > 0:
+		# Apply timezone offset to convert UTC to local
+		var local_timestamp = session_model.start_time + time_zone_offset
+		var time_dict = OS.get_datetime_from_unix_time(local_timestamp)
+		# Format as HH:MM with leading zeros
+		start_time_label.text = \"%02d:%02d\" % [time_dict.hour, time_dict.minute]
+	else:
+		start_time_label.text = \"--:--\"
+
+func update_elapsed_time():
+	if session_model.start_time == 0:
+		elapsed_time_label.text = \"0:00\"
+		return
+		
+	if session_model.end_time == 0:
+		# For active session, calculate current duration
+		var current_duration = OS.get_unix_time() - session_model.start_time
+		elapsed_time_label.text = _format_duration(current_duration)
+	else:
+		# For completed session, use stored duration
+		var duration = session_model.end_time - session_model.start_time
+		elapsed_time_label.text = _format_duration(duration)
+
+func update_average_time():
+	var program = session_model.program_template
+	if program == null:
+		average_time_label.text = \"--:--\"
+		return
+
+	var avg = SessionManager.get_average_session_duration(program)
+	if avg == -1:
+		average_time_label.text = \"--:--\"
+	else:
+		average_time_label.text = _format_duration(avg)
+
+func _format_duration(seconds):
+	var total_seconds = int(seconds)
+	var hours = total_seconds / 3600
+	var minutes = (total_seconds % 3600) / 60
+	var secs = total_seconds % 60
+	
+	if hours > 0:
+		return \"%d:%02d:%02d\" % [hours, minutes, secs]
+	else:
+		return \"%d:%02d\" % [minutes, secs]
+
+# Optional: Add a manual refresh method
+func refresh():
+	update_labels()
+"
+
+[sub_resource type="StyleBoxEmpty" id=1]
+
+[sub_resource type="GDScript" id=5]
+script/source = "# DebugPanel.gd
+extends Panel
+
+onready var debug_text = $RichTextLabel
+
+var session_model = null
+
+func initialize(model):
+	session_model = model
+	_connect_signals()
+	_update_debug_view()
+
+func _connect_signals():
+	session_model.connect(\"set_added\", self, \"_on_data_changed\")
+	session_model.connect(\"set_removed\", self, \"_on_data_changed\")
+	session_model.connect(\"set_edited\", self, \"_on_data_changed\")
+	session_model.connect(\"exercise_changed\", self, \"_on_data_changed\")
+	session_model.connect(\"model_reset\", self, \"_on_data_changed\")
+
+func _on_data_changed(_a = null, _b = null, _c = null):
+	_update_debug_view()
+
+func _update_debug_view():
+	if not session_model:
+		return
+	
+	var output = \"[b]=== SESSION MODEL DEBUG ===[/b]\\n\\n\"
+	output += \"[b]Ex:[/b] %d\\n\" % session_model.exercises.size()
+	output += \"[b]Start Time:[/b] %d\\n\" % session_model.start_time
+	output += \"[b]End Time:[/b] %d\\n\\n\" % session_model.end_time
+	
+	for i in range(session_model.exercises.size()):
+		var exercise = session_model.exercises[i]
+		var exercise_sets = session_model.sets[i]
+		
+		output += \"[b]%d. %s[/b]\\n\" % [i + 1, exercise.name]
+		output += \"   Sets: %d\\n\" % exercise_sets.size()
+		
+		for set_data in exercise_sets:
+			output += \"   [%d] W: %.1f kg | R: %d | Stamp: %d\\n\" % [
+				set_data.set_number,
+				set_data.weight,
+				set_data.reps,
+				set_data.timestamp
+			]
+		output += \"\\n\"
+	
+	debug_text.text = output
+"
+
+[sub_resource type="GDScript" id=3]
+script/source = "extends Panel
+
+onready var root = $\"../../../../..\"
+onready var RestTimeLabel = $VC/TimeRestedLabel
+
+var session = null
+var last_set_res = null
+var last_exercise_idx = -1  # Track the exercise index
+var last_set_number = -1    # Track the set number
+var update_timer = null
+var elapsed_time = 0.0  # Track elapsed time since last set change
+
+func _ready():
+	root.connect(\"session_started\", self, \"_on_session_started\")
+	
+	# Create a timer to update the display every second
+	update_timer = Timer.new()
+	update_timer.wait_time = 1.0
+	update_timer.connect(\"timeout\", self, \"_update_rest_time_display\")
+	add_child(update_timer)
+
+func _on_session_started(session):
+	self.session = session
+	session.connect(\"set_edited\", self, \"_update_latest_set\")
+
+func _update_latest_set(exercise_idx, set_number, set_res):
+	# Check if this is a new set (by comparing exercise index OR set number)
+	if last_exercise_idx != exercise_idx or last_set_number != set_number:
+		last_set_res = set_res
+		last_exercise_idx = exercise_idx
+		last_set_number = set_number
+		
+		# Reset the elapsed time
+		elapsed_time = 0.0
+		
+		# Update display immediately
+		_update_rest_time_display()
+		
+		# Restart timer
+		if update_timer and not update_timer.is_stopped():
+			update_timer.stop()
+		update_timer.start()
+
+func _update_rest_time_display():
+	# Increment elapsed time (timer ticks every second)
+	elapsed_time += 1.0
+	
+	# Format as MM:SS
+	var minutes = floor(elapsed_time / 60)
+	var seconds = int(elapsed_time) % 60
+	
+	# Format with leading zeros
+	RestTimeLabel.text = \"%02d:%02d\" % [minutes, seconds]
+
+func _exit_tree():
+	if update_timer:
+		update_timer.queue_free()
+"
+
+[sub_resource type="GDScript" id=4]
+script/source = "extends VBoxContainer
+
+## TODO put it in scrollcontainer so that we can display full 4 month history, and make it scroll slowly
+#signal set_edited(exercise_idx: int, set_number: int, set_res: ExerciseSetResource) signal from session model
+
+onready var root = $\"../../../../../../..\"
+onready var CurrentExerciseLabel = $\"../CurrentExerciseLabel\"
+
+var session = null
+var last_set_res = null
+var last_exercise_res = null
+var current_exercise_id = \"\"  # Track current exercise to detect changes
+
+# Preload the helper scene
+const TopSetHistoryRowPanel = preload(\"res://scenes/SessionMenu/State1Elements/Top_set_history_row_panel.tscn\")
+
+func _ready():
+	_clear_top_sets_display()
+	root.connect(\"session_started\", self, \"_on_session_started\")
+
+func _on_session_started(session):
+	self.session = session
+	session.connect(\"set_edited\", self, \"_update_latest_set\")
+
+func _update_latest_set(_exercise_idx, _set_number, set_res):
+	last_set_res = set_res
+	
+	# Check if exercise actually changed
+	if last_exercise_res != set_res.exercise:
+		last_exercise_res = set_res.exercise
+		_update_top_sets_display()
+		
+		#update label
+		CurrentExerciseLabel.text = last_exercise_res.name
+	
+	last_exercise_res = set_res.exercise
+
+func _update_top_sets_display():
+	# Clear previous top sets display
+	_clear_top_sets_display()
+	
+	if not last_exercise_res:
+		_add_no_sets_label()
+		return
+	
+	# Query for top sets in last 4 months (approximately 120 days)
+	var time_back = 120 * 24 * 60 * 60  # 4 months
+	var result = SessionManager.find_top_sets_for_exercise_in_time_range(last_exercise_res, time_back)
+	
+	# Check if we got valid results
+	if result.empty() or (result[\"weights\"].empty() and result[\"reps\"].empty()):
+		_add_no_sets_label()
+		return
+	
+	# Create entries list
+	var entries = []
+	for i in range(result[\"weights\"].size()):
+		entries.append({
+			\"weight\": result[\"weights\"][i],
+			\"reps\": result[\"reps\"][i],
+			\"timestamp\": result[\"timestamps\"][i]
+		})
+	
+	# Sort by weight (highest first) - Godot 3 doesn't support lambda functions in sort_custom
+	entries.sort_custom(self, \"_compare_weight_descending\")
+	
+	# Display top sets (limit to top 4 to avoid clutter)
+	var max_display = min(entries.size(), 4)
+	for i in range(max_display):
+		var entry = entries[i]
+		
+		# Create instance of the helper scene
+		var row_panel = TopSetHistoryRowPanel.instance()
+		
+		# Calculate days ago
+		var days_ago = _calculate_days_ago(entry[\"timestamp\"])
+		var days_text = \"\"
+		if days_ago == 0:
+			days_text = \"Today\"
+		elif days_ago == 1:
+			days_text = \"Yesterday\"
+		else:
+			days_text = str(days_ago) + \" days ago\"
+		
+		# Set the data on the panel
+		row_panel.set_data(days_text, entry[\"weight\"], entry[\"reps\"])
+		
+		add_child(row_panel)
+
+# Helper function for sorting entries by weight
+func _compare_weight_descending(a, b):
+	return a[\"weight\"] > b[\"weight\"]
+
+func _clear_top_sets_display():
+	# Remove all child nodes (including panels and labels)
+	for child in get_children():
+		child.queue_free()
+
+func _add_no_sets_label():
+	var no_sets_label = Label.new()
+	no_sets_label.text = \"No top\\nsets found\\nin the\\nlast 4\\nmonths\"
+	no_sets_label.set(\"custom_colors/font_color\", Color(0.7, 0.7, 0.7))
+	no_sets_label.set_align(Label.ALIGN_CENTER)
+	no_sets_label.set_valign(Label.VALIGN_CENTER)
+	add_child(no_sets_label)
+
+func _calculate_days_ago(timestamp):
+	# Assuming timestamp is in Unix time (seconds since epoch)
+	var now = OS.get_unix_time()
+	var seconds_ago = now - timestamp
+	var days_ago = floor(seconds_ago / 86400)  # 86400 seconds in a day
+	return max(0, days_ago)
+"
+
+[node name="State2_panelSession" type="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource( 1 )
+script = ExtResource( 2 )
+
+[node name="VC" type="VBoxContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="PanelTimeBar" type="Panel" parent="VC"]
+margin_right = 800.0
+margin_bottom = 40.0
+rect_min_size = Vector2( 0, 40 )
+script = SubResource( 2 )
+
+[node name="HC" type="HBoxContainer" parent="VC/PanelTimeBar"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+size_flags_vertical = 3
+
+[node name="StartTimePanel" type="Panel" parent="VC/PanelTimeBar/HC"]
+margin_right = 264.0
+margin_bottom = 40.0
+size_flags_horizontal = 3
+custom_styles/panel = SubResource( 1 )
+
+[node name="HC" type="HBoxContainer" parent="VC/PanelTimeBar/HC/StartTimePanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+size_flags_vertical = 3
+
+[node name="Label" type="Label" parent="VC/PanelTimeBar/HC/StartTimePanel/HC"]
+margin_top = 7.0
+margin_right = 130.0
+margin_bottom = 32.0
+size_flags_horizontal = 3
+custom_fonts/font = ExtResource( 3 )
+text = " Start Time: "
+align = 1
+valign = 1
+
+[node name="StartTimeLabel" type="Label" parent="VC/PanelTimeBar/HC/StartTimePanel/HC"]
+margin_left = 134.0
+margin_top = 7.0
+margin_right = 264.0
+margin_bottom = 32.0
+size_flags_horizontal = 3
+custom_fonts/font = ExtResource( 3 )
+text = "-"
+align = 1
+valign = 1
+
+[node name="ElapsedTimePanel2" type="Panel" parent="VC/PanelTimeBar/HC"]
+margin_left = 268.0
+margin_right = 532.0
+margin_bottom = 40.0
+size_flags_horizontal = 3
+custom_styles/panel = SubResource( 1 )
+
+[node name="HC" type="HBoxContainer" parent="VC/PanelTimeBar/HC/ElapsedTimePanel2"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+size_flags_vertical = 3
+
+[node name="Label" type="Label" parent="VC/PanelTimeBar/HC/ElapsedTimePanel2/HC"]
+margin_top = 7.0
+margin_right = 140.0
+margin_bottom = 32.0
+size_flags_horizontal = 3
+custom_fonts/font = ExtResource( 3 )
+text = "Elapsed Time: "
+align = 1
+valign = 1
+
+[node name="ElapsedTimeLabel" type="Label" parent="VC/PanelTimeBar/HC/ElapsedTimePanel2/HC"]
+margin_left = 144.0
+margin_top = 7.0
+margin_right = 264.0
+margin_bottom = 32.0
+size_flags_horizontal = 3
+custom_fonts/font = ExtResource( 3 )
+text = "-"
+align = 1
+valign = 1
+
+[node name="AverageTimePanel3" type="Panel" parent="VC/PanelTimeBar/HC"]
+margin_left = 536.0
+margin_right = 800.0
+margin_bottom = 40.0
+size_flags_horizontal = 3
+custom_styles/panel = SubResource( 1 )
+
+[node name="HC" type="HBoxContainer" parent="VC/PanelTimeBar/HC/AverageTimePanel3"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+size_flags_vertical = 3
+
+[node name="Label" type="Label" parent="VC/PanelTimeBar/HC/AverageTimePanel3/HC"]
+margin_top = 7.0
+margin_right = 130.0
+margin_bottom = 32.0
+size_flags_horizontal = 3
+custom_fonts/font = ExtResource( 3 )
+text = "Avg Time: "
+align = 1
+valign = 1
+
+[node name="AverageTimeLabel" type="Label" parent="VC/PanelTimeBar/HC/AverageTimePanel3/HC"]
+margin_left = 134.0
+margin_top = 7.0
+margin_right = 264.0
+margin_bottom = 32.0
+size_flags_horizontal = 3
+custom_fonts/font = ExtResource( 3 )
+text = "-"
+align = 1
+valign = 1
+
+[node name="HC" type="HBoxContainer" parent="VC"]
+margin_top = 40.0
+margin_right = 800.0
+margin_bottom = 480.0
+size_flags_vertical = 3
+
+[node name="LeftPanel" type="Panel" parent="VC/HC"]
+margin_right = 159.0
+margin_bottom = 440.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.25
+
+[node name="DebugPanel" type="Panel" parent="VC/HC/LeftPanel"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = SubResource( 5 )
+
+[node name="RichTextLabel" type="RichTextLabel" parent="VC/HC/LeftPanel/DebugPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VC" type="VBoxContainer" parent="VC/HC/LeftPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="RestTimePanel" type="Panel" parent="VC/HC/LeftPanel/VC"]
+margin_right = 159.0
+margin_bottom = 66.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.2
+script = SubResource( 3 )
+
+[node name="VC" type="VBoxContainer" parent="VC/HC/LeftPanel/VC/RestTimePanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+alignment = 1
+
+[node name="Label" type="Label" parent="VC/HC/LeftPanel/VC/RestTimePanel/VC"]
+margin_top = 6.0
+margin_right = 159.0
+margin_bottom = 31.0
+custom_fonts/font = ExtResource( 3 )
+text = "Rest time"
+align = 1
+valign = 1
+
+[node name="TimeRestedLabel" type="Label" parent="VC/HC/LeftPanel/VC/RestTimePanel/VC"]
+margin_top = 35.0
+margin_right = 159.0
+margin_bottom = 60.0
+custom_fonts/font = ExtResource( 3 )
+text = "MM:SS"
+align = 1
+valign = 1
+
+[node name="ExerciseInfoPanel" type="Panel" parent="VC/HC/LeftPanel/VC"]
+margin_top = 66.0
+margin_right = 159.0
+margin_bottom = 399.0
+size_flags_vertical = 3
+
+[node name="VC" type="VBoxContainer" parent="VC/HC/LeftPanel/VC/ExerciseInfoPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="CurrentExerciseLabel" type="Label" parent="VC/HC/LeftPanel/VC/ExerciseInfoPanel/VC"]
+margin_right = 159.0
+margin_bottom = 25.0
+rect_min_size = Vector2( 0, 25 )
+text = "-Exercise-"
+align = 1
+valign = 1
+
+[node name="Label" type="Label" parent="VC/HC/LeftPanel/VC/ExerciseInfoPanel/VC"]
+margin_top = 29.0
+margin_right = 159.0
+margin_bottom = 46.0
+text = "Top Sets:"
+align = 1
+valign = 1
+
+[node name="TopSetsHistoryContainer" type="VBoxContainer" parent="VC/HC/LeftPanel/VC/ExerciseInfoPanel/VC"]
+margin_top = 50.0
+margin_right = 159.0
+margin_bottom = 333.0
+size_flags_vertical = 3
+alignment = 1
+script = SubResource( 4 )
+
+[node name="SessionButtonsPanel" type="Panel" parent="VC/HC/LeftPanel/VC"]
+margin_top = 399.0
+margin_right = 159.0
+margin_bottom = 439.0
+rect_min_size = Vector2( 0, 40 )
+
+[node name="HC" type="HBoxContainer" parent="VC/HC/LeftPanel/VC/SessionButtonsPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="FinishSessionButton" type="Button" parent="VC/HC/LeftPanel/VC/SessionButtonsPanel/HC"]
+margin_right = 79.0
+margin_bottom = 40.0
+size_flags_horizontal = 3
+text = "Finish"
+
+[node name="AbortSessionButton" type="Button" parent="VC/HC/LeftPanel/VC/SessionButtonsPanel/HC"]
+margin_left = 79.0
+margin_right = 159.0
+margin_bottom = 40.0
+size_flags_horizontal = 3
+text = "Abort"
+
+[node name="MC" type="MarginContainer" parent="VC/HC"]
+margin_left = 163.0
+margin_right = 800.0
+margin_bottom = 440.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="VC/HC/MC"]
+margin_right = 637.0
+margin_bottom = 440.0
+
+[node name="ScrollContainer" type="ScrollContainer" parent="VC/HC/MC/VC"]
+margin_right = 637.0
+margin_bottom = 440.0
+size_flags_vertical = 3
+script = ExtResource( 4 )
+
+[node name="ScrollContnent" type="VBoxContainer" parent="VC/HC/MC/VC/ScrollContainer"]
+margin_right = 637.0
+size_flags_horizontal = 3
+custom_constants/separation = 0
+
+[connection signal="pressed" from="VC/HC/LeftPanel/VC/SessionButtonsPanel/HC/FinishSessionButton" to="." method="_on_FinishSessionButton_pressed"]

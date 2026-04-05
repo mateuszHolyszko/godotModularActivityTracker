@@ -1,0 +1,43 @@
+[gd_scene load_steps=4 format=2]
+
+[ext_resource path="res://assets/models/Skeleton/Skeleton.glb" type="PackedScene" id=1]
+[ext_resource path="res://scenes/3d/muscleDisplayScript.gd" type="Script" id=2]
+[ext_resource path="res://scenes/3d/fbxModelMuscleMaterialAssigment.gd" type="Script" id=3]
+
+[node name="scene_whole_body" type="Spatial"]
+script = ExtResource( 2 )
+camera_path = NodePath("Camera")
+shot_a_path = NodePath("ShotA")
+shot_b_path = NodePath("ShotB")
+focus_point_path = NodePath("FocusPoint")
+
+[node name="Model" parent="." instance=ExtResource( 1 )]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, -1.31, -0.901, -0.114 )
+script = ExtResource( 3 )
+
+[node name="ShotA" type="Spatial" parent="."]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.424005, 1.8824 )
+__meta__ = {
+"_editor_description_": ""
+}
+
+[node name="ShotB" type="Spatial" parent="."]
+transform = Transform( -1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 0.424, -1.882 )
+__meta__ = {
+"_editor_description_": ""
+}
+
+[node name="Camera" type="Camera" parent="."]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.424005, 1.8824 )
+projection = 1
+fov = 57.4
+size = 0.892
+__meta__ = {
+"_editor_description_": ""
+}
+
+[node name="FocusPoint" type="Spatial" parent="."]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.405755, 0 )
+
+[node name="DirectionalLight" type="DirectionalLight" parent="."]
+transform = Transform( -0.0403756, 0, 0.999185, 0, 1, 0, -0.999185, 0, -0.0403756, 2.75216, 0, 0 )

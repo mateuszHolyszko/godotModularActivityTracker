@@ -1,0 +1,481 @@
+[gd_scene load_steps=12 format=2]
+
+[ext_resource path="res://elements/PieChart/PieChart.tscn" type="PackedScene" id=1]
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=2]
+[ext_resource path="res://elements/KeyBoardInput/KeyboardInputButton.gd" type="Script" id=3]
+[ext_resource path="res://scenes/ProgramMenu/ProgramMenu.gd" type="Script" id=4]
+[ext_resource path="res://scripts/scroll_input_catch.gd" type="Script" id=5]
+[ext_resource path="res://assets/images/logo.png" type="Texture" id=6]
+[ext_resource path="res://assets/icons/add-box-svgrepo-com.svg" type="Texture" id=7]
+[ext_resource path="res://elements/KeyBoardInput/KeyBoardInput.tscn" type="PackedScene" id=8]
+
+[sub_resource type="GDScript" id=1]
+script/source = "extends Panel
+
+onready var VBoxProgramsContainer = $VC/MC/VBoxPrograms
+onready var MainControl = $\"../../../../../..\"
+onready var ScrollPane = $\"../../../RightPanel/MC/ScrollContainer/ScrollContent\"
+onready var NoUserPanel = $NoUserPanel # If no current user make visible, otherwise invisible
+
+onready var addProgramButton = $VC/AddProgramButton
+
+var program_buttons: Array = []
+
+
+func _ready():
+	DataManager.connect(\"user_changed\", self, \"_on_user_changed\")
+	_update_button_states()
+	_populate()
+
+
+func _on_user_changed(_user) -> void:
+	_update_button_states()
+	_populate()
+
+
+func _update_button_states() -> void:
+	var has_user = DataManager.current_user != null
+	addProgramButton.disabled = not has_user
+	NoUserPanel.visible = not has_user  
+
+
+func _populate() -> void:
+	# Clear existing buttons array
+	program_buttons.clear()
+	
+	for child in VBoxProgramsContainer.get_children():
+		child.queue_free()
+
+	for program in DataManager.programs:
+		# Create HBoxContainer for this program row
+		var hbox := HBoxContainer.new()
+		hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		
+		# Create program selection button (60% width)
+		var program_btn := Button.new()
+		program_btn.text = program.name
+		program_btn.toggle_mode = true
+		program_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		program_btn.size_flags_stretch_ratio = 0.6  # Takes 60% of the width
+		program_btn.connect(\"pressed\", self, \"_on_program_pressed\", [program_btn, program])
+		
+		# Create rename button using KeyboardInputButton (20% width)
+		var rename_btn := KeyboardInputButton.new()
+		#rename_btn.placeholder_text = \"ReNm\"
+		#rename_btn.text = \"ReNm\"
+		rename_btn.icon = preload(\"res://assets/icons/unlink-svgrepo-com.svg\")
+		rename_btn.expand_icon = true
+
+		rename_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rename_btn.size_flags_stretch_ratio = 0.2  # Takes 20% of the width
+		rename_btn.connect(\"text_changed\", self, \"_on_rename_confirmed\", [program])
+		rename_btn.keyboard_scene = preload(\"res://elements/KeyBoardInput/KeyBoardInput.tscn\")
+		rename_btn.gui_root_path = MenuManager.main_control.get_path()
+
+		# Create empty stylebox for all button states
+		var empty_style = StyleBoxEmpty.new()
+
+		# Apply empty style to all button states for rename button
+		rename_btn.add_stylebox_override(\"normal\", empty_style)
+		rename_btn.add_stylebox_override(\"hover\", empty_style)
+		rename_btn.add_stylebox_override(\"pressed\", empty_style)
+		rename_btn.add_stylebox_override(\"disabled\", empty_style)
+		rename_btn.add_stylebox_override(\"focus\", empty_style)
+
+		# Create delete button (20% width)
+		var delete_btn := Button.new()
+		#delete_btn.text = \"Del\"
+		delete_btn.icon = preload(\"res://assets/icons/trash-svgrepo-com.svg\")
+		delete_btn.expand_icon = true
+
+		delete_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		delete_btn.size_flags_stretch_ratio = 0.2  # Takes 20% of the width
+		delete_btn.connect(\"pressed\", self, \"_on_delete_pressed\", [program])
+
+		# Apply empty style to all button states for delete button
+		delete_btn.add_stylebox_override(\"normal\", empty_style)
+		delete_btn.add_stylebox_override(\"hover\", empty_style)
+		delete_btn.add_stylebox_override(\"pressed\", empty_style)
+		delete_btn.add_stylebox_override(\"disabled\", empty_style)
+		delete_btn.add_stylebox_override(\"focus\", empty_style)
+
+		# Add buttons to HBoxContainer
+		hbox.add_child(program_btn)
+		hbox.add_child(rename_btn)
+		hbox.add_child(delete_btn)
+
+		# Add HBoxContainer to the main VBox container
+		VBoxProgramsContainer.add_child(hbox)
+		
+		# Store reference to program button for toggle management
+		program_buttons.append(program_btn)
+
+
+func _on_program_pressed(clicked_button: Button, program) -> void:
+	# Set the active program
+	MainControl.active_program = program
+	
+	# Untoggle all other buttons
+	for btn in program_buttons:
+		if btn != clicked_button:
+			btn.pressed = false
+		else:
+			btn.pressed = true  # Ensure the clicked button is toggled on
+	
+	# Play animation
+	MenuManager.play_refresh_animation()
+
+
+func _on_rename_confirmed(new_name: String, program) -> void:
+	# Trim whitespace
+	new_name = new_name.strip_edges()
+	
+	if new_name.empty():
+		NotificationManager.notify(\"Program name cannot be empty\")
+		return
+	
+	if new_name == program.name:
+		# No change, just return
+		return
+	
+	# Update the program name
+	program.name = new_name
+	
+	# Save the changes
+	DataManager.save_program(program)
+	
+	NotificationManager.notify(\"Program renamed to: \" + new_name)
+	print(\"Program renamed to: \", program.name)
+	
+	_populate()  # Refresh the list to update button text
+
+
+func _on_delete_pressed(program) -> void:
+	print(\"deleting \" + program.name)
+	
+	# Delete the program using DataManager
+	DataManager.delete_program(program.id)
+	NotificationManager.notify(program.name + \" deleted successfully\")
+	
+	# Delete ScrollPaneContent
+	for child in ScrollPane.get_children():
+		child.queue_free()
+	
+	_populate()  # Refresh the list
+	
+
+func _on_AddProgramButton_text_changed(program_name):
+	# Return Button text to icon, this needs to be done since this element be defult sets its output string as .text
+	addProgramButton.text = \"\"
+	addProgramButton.icon = preload(\"res://assets/icons/add-box-svgrepo-com.svg\")
+	addProgramButton.expand_icon = true
+	
+	# Check if the program name is not empty
+	if program_name.empty():
+		push_warning(\"Program name cannot be empty\")
+		NotificationManager.notify(\"Program name cannot be empty\")
+		return
+	
+	# Create the program using DataManager
+	var new_program = DataManager.create_program(program_name)
+	
+	if new_program:
+		print(\"Program created successfully: \", new_program.name)
+		NotificationManager.notify(\"Program created successfully\")
+		
+		_populate()  # Refresh the list
+	else:
+		NotificationManager.notify(\"Failed to create program\")
+"
+
+[sub_resource type="GDScript" id=2]
+script/source = "extends Panel
+
+onready var MainControl = $\"../../../../../..\" #holds the root
+onready var pieChart = $PieChartPanel/PieChart
+onready var NoProgramPanel = $NoProgramPanel
+
+func _ready():
+	MainControl.connect(\"active_program_changed\", self, \"_on_active_program_changed\")
+	NoProgramPanel.visible = MainControl.active_program == null
+	
+	# Initial update
+	_on_active_program_changed(MainControl.active_program)
+
+func _on_active_program_changed(program):
+	# Change visibility of cover panel
+	NoProgramPanel.visible = program == null
+	
+	# Get current active program target overview	
+	var overview = DataManager.get_program_muscle_overview(MainControl.active_program)
+	
+	# Prepare batch entries
+	var batch_entries = []
+	for muscle in overview:
+		if overview[muscle] != 0:
+			batch_entries.append([overview[muscle], MuscleData.get_color(muscle), muscle])
+			print(overview[muscle])
+			print(muscle)
+	
+	# Clear and add all entries at once
+	pieChart.clear()
+	pieChart.add_entries(batch_entries)  # This will draw once with all entries
+"
+
+[sub_resource type="GDScript" id=3]
+script/source = "extends VBoxContainer
+
+onready var MainControl = $\"../../../../../../..\"
+onready var ScrollPane = $\"..\"
+
+onready var ImageContainer = $\"../../AspectRatioContainer\"
+
+const PROGRAM_ROW_SCENE = preload(\"res://scenes/ProgramMenu/ProgramRow.tscn\")
+const ROW_HEIGHT = 100
+const ADD_EX_BUTTON_HEIGHT = 10
+
+
+func _ready():
+	MainControl.connect(\"active_program_changed\", self, \"_on_active_program_changed\")
+	_populate(MainControl.active_program)
+
+
+func _on_active_program_changed(program):
+	_populate(program)
+
+
+func _update_image_visibility():
+	# ImageContainer should be visible only when ScrollPane has no children
+	# (excluding potential non-program children - adjust as needed)
+	ImageContainer.visible = get_child_count() == 0
+
+
+func _populate(program):
+	for child in get_children():
+		child.queue_free()
+
+	if program == null:
+		ScrollPane.rect_min_size.y = 0
+		_update_image_visibility()
+		return
+
+	var sorted_entries = program.get_sorted_entries()
+
+	# Add button before the first row
+	_add_insert_button(program, 0)
+
+	for i in sorted_entries.size():
+		var entry = sorted_entries[i]
+
+		var row = PROGRAM_ROW_SCENE.instance()  # Changed from instantiate() to instance()
+		add_child(row)
+		row.load_entry(entry, program)
+
+		# Add button after every row (insert at position i+1)
+		_add_insert_button(program, i + 1)
+
+	# Each row has one button above it, plus one trailing button
+	var total_buttons = sorted_entries.size() + 1
+	rect_min_size.y = sorted_entries.size() * ROW_HEIGHT + total_buttons * ADD_EX_BUTTON_HEIGHT
+	
+	_update_image_visibility()
+
+
+func _add_insert_button(program, insert_order):
+	var choose_btn = ChooseExerciseButton.new()
+	
+	# Set up the button properties
+	choose_btn.picker_scene = preload(\"res://elements/ExercisePickerDialog/ExercisePickerDialog.tscn\")
+	choose_btn.gui_root_path = MenuManager.main_control.get_path()
+	choose_btn.text = \"Choose exercise for \" + program.name
+	choose_btn.rect_min_size = Vector2(0, ADD_EX_BUTTON_HEIGHT)
+	
+	choose_btn.text = \"+\"
+	
+	# Stretch to full width of the VBox
+	choose_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	
+	# Connect to its signal
+	choose_btn.connect(\"exercise_selected\", self, \"_on_exercise_selected\", [program, insert_order])
+	
+	add_child(choose_btn)
+
+
+func _on_exercise_selected(target, exercise_name, program, insert_order):
+	var exercise = DataManager.get_exercise_by_name( exercise_name )
+	print(\"Exercise selected for program: \", program.name)
+	print(\"Target muscle: \", target)
+	print(\"Exercise: \", exercise_name if exercise else \"Unknown\")
+	print(\"Insert at order: \", insert_order)
+	
+	DataManager.add_exercise_at_order(program,
+	exercise,
+	ProgramExerciseEntry.ExerciseType.STRAIGHT_SET,
+	insert_order
+	)
+	
+	# Refresh the UI to show the new exercise
+	_populate(program)
+	
+	# Emit signal that active program changed (since its entries were modified)
+	MainControl.emit_signal(\"active_program_changed\", program)
+	
+	NotificationManager.notify(exercise_name + \" added to \" + program.name + \" program\")
+"
+
+[node name="ProgramMenu" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource( 2 )
+script = ExtResource( 4 )
+
+[node name="CurrentSceneContent" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="MC" type="MarginContainer" parent="CurrentSceneContent"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 10
+custom_constants/margin_top = 10
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 10
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/MC"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 790.0
+margin_bottom = 470.0
+
+[node name="LeftPanel" type="Panel" parent="CurrentSceneContent/MC/HC"]
+margin_right = 258.0
+margin_bottom = 460.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.5
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/LeftPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="ProgramListPanel" type="Panel" parent="CurrentSceneContent/MC/HC/LeftPanel/VC"]
+margin_right = 258.0
+margin_bottom = 268.0
+size_flags_vertical = 3
+script = SubResource( 1 )
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramListPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="MC" type="MarginContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramListPanel/VC"]
+margin_right = 258.0
+margin_bottom = 237.0
+size_flags_vertical = 3
+custom_constants/margin_right = 10
+custom_constants/margin_top = 10
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 10
+
+[node name="VBoxPrograms" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramListPanel/VC/MC"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 248.0
+margin_bottom = 227.0
+alignment = 1
+
+[node name="AddProgramButton" type="Button" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramListPanel/VC"]
+margin_top = 241.0
+margin_right = 258.0
+margin_bottom = 268.0
+icon = ExtResource( 7 )
+icon_align = 1
+expand_icon = true
+script = ExtResource( 3 )
+keyboard_scene = ExtResource( 8 )
+gui_root_path = NodePath("../../../../../../../..")
+placeholder_text = ""
+
+[node name="NoUserPanel" type="Panel" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramListPanel"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramListPanel/NoUserPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "No current user
+Please
+Select user"
+align = 1
+valign = 1
+
+[node name="ProgramSummaryPanel" type="Panel" parent="CurrentSceneContent/MC/HC/LeftPanel/VC"]
+margin_top = 272.0
+margin_right = 258.0
+margin_bottom = 460.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.7
+script = SubResource( 2 )
+
+[node name="PieChartPanel" type="Panel" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramSummaryPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="PieChart" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramSummaryPanel/PieChartPanel" instance=ExtResource( 1 )]
+
+[node name="NoProgramPanel" type="Panel" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramSummaryPanel"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramSummaryPanel/NoProgramPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Select program"
+align = 1
+valign = 1
+
+[node name="RightPanel" type="Panel" parent="CurrentSceneContent/MC/HC"]
+margin_left = 262.0
+margin_right = 780.0
+margin_bottom = 460.0
+size_flags_horizontal = 3
+
+[node name="MC" type="MarginContainer" parent="CurrentSceneContent/MC/HC/RightPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 10
+custom_constants/margin_top = 10
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 10
+
+[node name="ScrollContainer" type="ScrollContainer" parent="CurrentSceneContent/MC/HC/RightPanel/MC"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 508.0
+margin_bottom = 450.0
+script = ExtResource( 5 )
+
+[node name="ScrollContent" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/RightPanel/MC/ScrollContainer"]
+margin_right = 498.0
+size_flags_horizontal = 3
+script = SubResource( 3 )
+
+[node name="AspectRatioContainer" type="AspectRatioContainer" parent="CurrentSceneContent/MC/HC/RightPanel/MC"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 508.0
+margin_bottom = 450.0
+
+[node name="TextureRect" type="TextureRect" parent="CurrentSceneContent/MC/HC/RightPanel/MC/AspectRatioContainer"]
+margin_left = 69.0
+margin_top = 40.0
+margin_right = 429.0
+margin_bottom = 400.0
+rect_min_size = Vector2( 360, 360 )
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource( 6 )
+expand = true
+
+[connection signal="text_changed" from="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramListPanel/VC/AddProgramButton" to="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramListPanel" method="_on_AddProgramButton_text_changed"]

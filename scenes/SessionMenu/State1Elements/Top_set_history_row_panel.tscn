@@ -1,0 +1,94 @@
+[gd_scene load_steps=4 format=2]
+
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=1]
+
+[sub_resource type="GDScript" id=1]
+script/source = "extends Panel
+
+onready var DaysAgoLabel = $VC/DaysAgoLabel
+onready var WeightLabel = $VC/HC/WeightLabel
+onready var RepsLabel = $VC/HC/RepsLabel
+
+func set_data(days_text, weight, reps):
+	\"\"\"Set the data for this row panel\"\"\"
+	# Defer the call to ensure the node is ready
+	call_deferred(\"_set_data_deferred\", days_text, weight, reps)
+
+func _set_data_deferred(days_text, weight, reps):
+	\"\"\"Called after node is ready\"\"\"
+	if not is_inside_tree():
+		yield(self, \"ready\")  # Wait for ready if not in tree
+	
+	DaysAgoLabel.text = days_text
+	WeightLabel.text = \"W:\" + str(weight)
+	RepsLabel.text = \"R:\" + str(reps)
+"
+
+[sub_resource type="StyleBoxEmpty" id=2]
+
+[node name="Top_set_history_row_panel" type="Panel"]
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+rect_min_size = Vector2( 0, 45 )
+theme = ExtResource( 1 )
+script = SubResource( 1 )
+
+[node name="VC" type="VBoxContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="DaysAgoLabel" type="Label" parent="VC"]
+margin_right = 800.0
+margin_bottom = 17.0
+custom_colors/font_color = Color( 0.517647, 0.517647, 0.517647, 1 )
+text = "Days Ago"
+align = 1
+valign = 1
+
+[node name="HC" type="HBoxContainer" parent="VC"]
+margin_top = 21.0
+margin_right = 800.0
+margin_bottom = 45.0
+size_flags_vertical = 3
+alignment = 1
+
+[node name="HS" type="HSeparator" parent="VC/HC"]
+margin_right = 251.0
+margin_bottom = 24.0
+size_flags_horizontal = 3
+custom_styles/separator = SubResource( 2 )
+
+[node name="WeightLabel" type="Label" parent="VC/HC"]
+margin_left = 255.0
+margin_top = 3.0
+margin_right = 279.0
+margin_bottom = 20.0
+custom_colors/font_color = Color( 0.517647, 0.517647, 0.517647, 1 )
+text = "W kg"
+align = 1
+valign = 1
+
+[node name="HS2" type="HSeparator" parent="VC/HC"]
+margin_left = 283.0
+margin_right = 534.0
+margin_bottom = 24.0
+size_flags_horizontal = 3
+custom_styles/separator = SubResource( 2 )
+
+[node name="RepsLabel" type="Label" parent="VC/HC"]
+margin_left = 538.0
+margin_top = 3.0
+margin_right = 544.0
+margin_bottom = 20.0
+custom_colors/font_color = Color( 0.517647, 0.517647, 0.517647, 1 )
+text = "R"
+align = 1
+valign = 1
+
+[node name="HS3" type="HSeparator" parent="VC/HC"]
+margin_left = 548.0
+margin_right = 800.0
+margin_bottom = 24.0
+size_flags_horizontal = 3
+custom_styles/separator = SubResource( 2 )

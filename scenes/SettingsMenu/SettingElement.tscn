@@ -1,0 +1,196 @@
+[gd_scene load_steps=6 format=2]
+
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=1]
+[ext_resource path="res://assets/style/new_dynamicfont.tres" type="DynamicFont" id=2]
+
+[sub_resource type="GDScript" id=1]
+script/source = "extends Control
+
+# The setting resource assigned to this element
+var setting: Setting setget set_setting
+
+# GUI nodes
+onready var label_name = $Panel/HC/SettingNameLabel
+onready var label_defultVal = $Panel/HC/DefultValueLabel
+onready var input_field = $Panel/HC/InputField
+
+func _ready():
+	#?connect on_setting_changed from manager?
+	pass
+
+# ===============================
+# PUBLIC API
+# ===============================
+func set_setting(s: Setting):
+	
+	# If not ready yet, defer the call
+	if not is_inside_tree():  # node not in scene tree
+		call_deferred(\"set_setting\", s)
+		return
+
+	setting = s
+	if not setting:
+		return
+	
+	# Set display name
+	label_name.text = setting.name
+	label_defultVal.text = str( SettingManager.defaults[setting.name] )
+	
+	# Remove old input field children if exists
+	if input_field.get_children():
+		for child in input_field.get_children():
+			child.queue_free()
+	
+	# Create appropriate input field
+	match setting.value_type:
+		Setting.ValueType.BOOL:
+			var input_elem = Button.new()
+			input_elem.toggle_mode = true          # Make it act like a checkbox
+			input_elem.pressed = setting.bool_value
+			input_elem.text = \"on/off\"                    
+			input_elem.connect(\"toggled\", self, \"_on_input_changed\")
+			
+			# Make it fill parent InputField panel
+			input_elem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			input_elem.size_flags_vertical   = Control.SIZE_EXPAND_FILL
+			input_field.add_child(input_elem)
+			
+		Setting.ValueType.INT:			
+			var input_elem = ValueInput.new()
+			input_elem.value = setting.int_value
+			input_elem.step = 1
+			input_elem.min_value = min(setting.value_range.x,setting.value_range.y)
+			input_elem.max_value = max(setting.value_range.x,setting.value_range.y)
+			input_elem.update_text()
+			input_elem.connect(\"value_confirmed\", self, \"_on_input_changed\")
+			
+			input_elem.size_flags_horizontal = SIZE_EXPAND_FILL
+			input_elem.size_flags_vertical = SIZE_EXPAND_FILL
+			input_field.add_child( input_elem )
+			
+		
+		Setting.ValueType.FLOAT:
+			var input_elem = ValueInput.new()
+			input_elem.value = setting.float_value
+			input_elem.step = abs( setting.value_range.x - setting.value_range.y )/10
+			input_elem.min_value = min(setting.value_range.x,setting.value_range.y)
+			input_elem.max_value = max(setting.value_range.x,setting.value_range.y)
+			input_elem.update_text()
+			input_elem.connect(\"value_confirmed\", self, \"_on_input_changed\")
+			
+			input_elem.size_flags_horizontal = SIZE_EXPAND_FILL
+			input_elem.size_flags_vertical = SIZE_EXPAND_FILL
+			input_field.add_child( input_elem )
+		
+		Setting.ValueType.VECTOR2:
+			var option_button = OptionButton.new()
+			# Define your preset resolutions
+			var resolutions = [
+				Vector2(800, 480),
+				Vector2(1280, 720),
+				Vector2(640, 480),
+				Vector2(640, 320),
+				Vector2(480, 320),
+				Vector2(480, 240)
+			]
+			# Add items to OptionButton
+			for res in resolutions:
+				var text = str(int(res.x)) + \"x\" + str(int(res.y))
+				option_button.add_item(text)			
+				# Select the one matching current value
+				if res == setting.vector2_value:
+					option_button.select(option_button.get_item_count() - 1)
+
+			# Connect selection signal
+			option_button.connect(\"item_selected\", self, \"_on_vector2_selected\", [resolutions])
+			
+			option_button.set_text_align(1)
+			option_button.size_flags_horizontal = SIZE_EXPAND_FILL
+			option_button.size_flags_vertical = SIZE_EXPAND_FILL
+			input_field.add_child(option_button)
+	
+
+# ===============================
+# SIGNAL CALLBACKS
+# ===============================
+func _on_input_changed(value):
+	if not setting:
+		return
+	
+	match setting.value_type:
+		Setting.ValueType.BOOL:
+			SettingManager.set_value( setting.name , value )
+			setting.set_value(value)
+		Setting.ValueType.INT:
+			SettingManager.set_value( setting.name , int(value) )
+			setting.set_value(int(value))
+		Setting.ValueType.FLOAT:
+			SettingManager.set_value( setting.name , float(value) )
+			setting.set_value(float(value))
+	
+func _on_vector2_selected(selected_index: int, resolutions: Array):
+	if not setting:
+		return
+	
+	var selected_res = resolutions[selected_index]  # pick the Vector2 from the array
+	SettingManager.set_value(setting.name, selected_res)
+	setting.set_value(selected_res)
+"
+
+[sub_resource type="DynamicFontData" id=2]
+font_path = "res://assets/fonts/VT323-Regular.ttf"
+
+[sub_resource type="DynamicFont" id=3]
+size = 20
+outline_color = Color( 0, 0, 0, 1 )
+font_data = SubResource( 2 )
+
+[node name="SettingElement" type="Control"]
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.604
+margin_bottom = -49.92
+rect_min_size = Vector2( 0, 50 )
+theme = ExtResource( 1 )
+script = SubResource( 1 )
+
+[node name="Panel" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="HC" type="HBoxContainer" parent="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+alignment = 1
+
+[node name="SettingNameLabel" type="Label" parent="Panel/HC"]
+margin_right = 266.0
+margin_bottom = 50.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_fonts/font = SubResource( 3 )
+text = "Setting"
+align = 1
+valign = 1
+autowrap = true
+
+[node name="InputField" type="HBoxContainer" parent="Panel/HC"]
+margin_left = 266.0
+margin_right = 533.0
+margin_bottom = 50.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+
+[node name="DefultValueLabel" type="Label" parent="Panel/HC"]
+margin_left = 533.0
+margin_right = 800.0
+margin_bottom = 50.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_colors/font_color = Color( 0.509804, 0.509804, 0.509804, 1 )
+custom_fonts/font = ExtResource( 2 )
+text = "DefultVal"
+align = 1
+valign = 1

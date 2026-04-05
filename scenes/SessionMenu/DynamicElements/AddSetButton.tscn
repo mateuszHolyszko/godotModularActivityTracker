@@ -1,0 +1,94 @@
+[gd_scene load_steps=4 format=2]
+
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=1]
+[ext_resource path="res://assets/icons/add-box-svgrepo-com.svg" type="Texture" id=2]
+
+[sub_resource type="GDScript" id=1]
+script/source = "extends Button
+
+signal node_ready 
+
+# --------------------
+# DATA
+# --------------------
+var session_model = null
+var exercise_idx = -1  # Set default to -1 to indicate not initialized
+
+func _ready():
+	# Connect pressed signal early
+	connect(\"pressed\", self, \"_on_pressed\")
+	emit_signal(\"node_ready\")
+
+# ========================
+# INIT
+# ========================
+func initialize(model, idx):
+	session_model = model
+	exercise_idx = idx
+	
+	print(\"AddSetButton initialized with exercise_idx: \", exercise_idx)  # Debug print
+	
+	_connect_signals()
+
+# ========================
+# SIGNALS
+# ========================
+func _connect_signals():
+	connect(\"node_ready\", self, \"_on_node_ready\")
+
+# ========================
+# NODE READY HANDLER
+# ========================
+func _on_node_ready():
+	pass
+
+# ========================
+# BUTTON PRESSED HANDLER
+# ========================
+func _on_pressed():
+	if exercise_idx == -1:
+		print(\"Warning: Button not initialized yet!\")
+		return
+	add_set()
+
+# ========================
+# ACTIONS
+# ========================
+func add_set():
+	print(\"AddSetButton for exercise_idx: \", exercise_idx)  # Debug print
+	
+	# Get the current sets for this exercise
+	var current_sets = session_model.sets[exercise_idx] 
+	
+	var weight = 0.0
+	var reps = 0
+	
+	# If this is the first set, initialize with 0,0
+	if current_sets.empty():
+		weight = 0.0
+		reps = 0
+	# If appending a new set, use previous set's values
+	else:
+		var previous_set = current_sets[-1]  # Get the last set
+		weight = previous_set.weight
+		reps = previous_set.reps
+	
+	# Add the new set
+	session_model.add_set(
+		exercise_idx,
+		weight,
+		reps,
+		int(OS.get_unix_time())
+	)
+"
+
+[node name="AddSetButton" type="Button"]
+anchor_right = 1.0
+anchor_bottom = 0.042
+margin_bottom = 8.84
+rect_min_size = Vector2( 0, 30 )
+theme = ExtResource( 1 )
+icon = ExtResource( 2 )
+icon_align = 1
+expand_icon = true
+script = SubResource( 1 )

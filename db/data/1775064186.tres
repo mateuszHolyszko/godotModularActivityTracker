@@ -1,0 +1,91 @@
+[gd_resource type="Resource" load_steps=12 format=2]
+
+[ext_resource path="res://db/scripts/user_resource.gd" type="Script" id=1]
+[ext_resource path="res://db/scripts/measurement_resource.gd" type="Script" id=2]
+
+[sub_resource type="Resource" id=1]
+script = ExtResource( 2 )
+timestamp = 1774891386
+arms = 38.0
+chest = 105.0
+waist = 84.0
+thigh = 60.0
+weight = 75.0
+
+[sub_resource type="Resource" id=2]
+script = ExtResource( 2 )
+timestamp = 1774200186
+arms = 38.5
+chest = 105.5
+waist = 83.5
+thigh = 60.5
+weight = 74.5
+
+[sub_resource type="Resource" id=3]
+script = ExtResource( 2 )
+timestamp = 1773336186
+arms = 39.0
+chest = 106.0
+waist = 83.0
+thigh = 61.0
+weight = 74.0
+
+[sub_resource type="Resource" id=4]
+script = ExtResource( 2 )
+timestamp = 1771608186
+arms = 39.5
+chest = 106.5
+waist = 82.5
+thigh = 61.5
+weight = 73.5
+
+[sub_resource type="Resource" id=5]
+script = ExtResource( 2 )
+timestamp = 1768584186
+arms = 40.0
+chest = 107.0
+waist = 82.0
+thigh = 62.0
+weight = 73.0
+
+[sub_resource type="Resource" id=6]
+script = ExtResource( 2 )
+timestamp = 1764696186
+arms = 40.5
+chest = 107.5
+waist = 81.5
+thigh = 62.5
+weight = 72.5
+
+[sub_resource type="Resource" id=7]
+script = ExtResource( 2 )
+timestamp = 1757784186
+arms = 41.0
+chest = 108.0
+waist = 81.0
+thigh = 63.0
+weight = 72.0
+
+[sub_resource type="Resource" id=8]
+script = ExtResource( 2 )
+timestamp = 1743096186
+arms = 41.5
+chest = 108.5
+waist = 80.5
+thigh = 63.5
+weight = 71.5
+
+[sub_resource type="Resource" id=9]
+script = ExtResource( 2 )
+timestamp = 1731864186
+arms = 42.0
+chest = 109.0
+waist = 80.0
+thigh = 64.0
+weight = 71.0
+
+[resource]
+script = ExtResource( 1 )
+id = "1775064186"
+name = "test1"
+measurements = [ SubResource( 1 ), SubResource( 2 ), SubResource( 3 ), SubResource( 4 ), SubResource( 5 ), SubResource( 6 ), SubResource( 7 ), SubResource( 8 ), SubResource( 9 ) ]

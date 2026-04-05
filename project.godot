@@ -1,0 +1,198 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=4
+
+_global_script_classes=[ {
+"base": "Control",
+"class": "BarChart",
+"language": "GDScript",
+"path": "res://elements/BarChart/BarChart.gd"
+}, {
+"base": "Button",
+"class": "ChooseExerciseButton",
+"language": "GDScript",
+"path": "res://elements/ExercisePickerDialog/ChooseExerciseButton.gd"
+}, {
+"base": "Button",
+"class": "ChooseMenuButton",
+"language": "GDScript",
+"path": "res://elements/ChooseMenu/ChooseMenuButton.gd"
+}, {
+"base": "Panel",
+"class": "CustomDialog",
+"language": "GDScript",
+"path": "res://elements/ConfirmationCustomDialog/CustomDialog.gd"
+}, {
+"base": "Resource",
+"class": "ExerciseListResource",
+"language": "GDScript",
+"path": "res://db/scripts/exercise/exercise_list_resource.gd"
+}, {
+"base": "Panel",
+"class": "ExercisePickerPanel",
+"language": "GDScript",
+"path": "res://elements/ExercisePickerDialog/ExercisePickerDialog.gd"
+}, {
+"base": "Resource",
+"class": "ExerciseResource",
+"language": "GDScript",
+"path": "res://db/scripts/exercise/exercise_resource.gd"
+}, {
+"base": "Resource",
+"class": "ExerciseSetResource",
+"language": "GDScript",
+"path": "res://db/scripts/hypertrophySession/exercise_set_resource.gd"
+}, {
+"base": "Resource",
+"class": "HypertrophyProgramResource",
+"language": "GDScript",
+"path": "res://db/scripts/hyperthropyProgram/hyperthropy_program_resource.gd"
+}, {
+"base": "Resource",
+"class": "HypertrophySessionResource",
+"language": "GDScript",
+"path": "res://db/scripts/hypertrophySession/hypertrophy_session_resource.gd"
+}, {
+"base": "Button",
+"class": "KeyboardInputButton",
+"language": "GDScript",
+"path": "res://elements/KeyBoardInput/KeyboardInputButton.gd"
+}, {
+"base": "ScrollContainer",
+"class": "KeyboardScrollContainer",
+"language": "GDScript",
+"path": "res://scripts/scroll_input_catch.gd"
+}, {
+"base": "Resource",
+"class": "MeasurementResource",
+"language": "GDScript",
+"path": "res://db/scripts/measurement_resource.gd"
+}, {
+"base": "Reference",
+"class": "Menu",
+"language": "GDScript",
+"path": "res://autoload/Menu.gd"
+}, {
+"base": "Node",
+"class": "NodeUtils",
+"language": "GDScript",
+"path": "res://autoload/NodeUtils.gd"
+}, {
+"base": "Control",
+"class": "PieChart",
+"language": "GDScript",
+"path": "res://elements/PieChart/PieChart.gd"
+}, {
+"base": "Control",
+"class": "Plotter2D",
+"language": "GDScript",
+"path": "res://elements/Plotter/Plotter2D.gd"
+}, {
+"base": "Resource",
+"class": "ProgramExerciseEntry",
+"language": "GDScript",
+"path": "res://db/scripts/hyperthropyProgram/program_exercise_entry.gd"
+}, {
+"base": "Resource",
+"class": "ProgramSuperset",
+"language": "GDScript",
+"path": "res://db/scripts/hyperthropyProgram/program_superset.gd"
+}, {
+"base": "Object",
+"class": "SessionModel",
+"language": "GDScript",
+"path": "res://db/scripts/hypertrophySession/SessionModel.gd"
+}, {
+"base": "Resource",
+"class": "Setting",
+"language": "GDScript",
+"path": "res://scenes/SettingsMenu/Setting.gd"
+}, {
+"base": "Node",
+"class": "SettingsManager",
+"language": "GDScript",
+"path": "res://autoload/SettingManager.gd"
+}, {
+"base": "Resource",
+"class": "UserResource",
+"language": "GDScript",
+"path": "res://db/scripts/user_resource.gd"
+}, {
+"base": "Button",
+"class": "ValueInput",
+"language": "GDScript",
+"path": "res://elements/ValueInput/ValueInput.gd"
+} ]
+_global_script_class_icons={
+"BarChart": "",
+"ChooseExerciseButton": "",
+"ChooseMenuButton": "",
+"CustomDialog": "",
+"ExerciseListResource": "",
+"ExercisePickerPanel": "",
+"ExerciseResource": "",
+"ExerciseSetResource": "",
+"HypertrophyProgramResource": "",
+"HypertrophySessionResource": "",
+"KeyboardInputButton": "",
+"KeyboardScrollContainer": "",
+"MeasurementResource": "",
+"Menu": "",
+"NodeUtils": "",
+"PieChart": "",
+"Plotter2D": "",
+"ProgramExerciseEntry": "",
+"ProgramSuperset": "",
+"SessionModel": "",
+"Setting": "",
+"SettingsManager": "",
+"UserResource": "",
+"ValueInput": ""
+}
+
+[application]
+
+config/name="Gv3_MAT"
+run/main_scene="res://scenes/MainMenu/main.tscn"
+config/icon="res://icon.png"
+
+[autoload]
+
+DataManager="*res://db/scripts/data_manager.gd"
+MenuManager="*res://autoload/MenuManager.gd"
+NotificationManager="*res://autoload/NotificationManager.gd"
+SceneRegistry3d="*res://autoload/SceneRegistry3D.gd"
+MuscleData="*res://db/scripts/muscleData.gd"
+SessionManager="*res://db/scripts/hypertrophySession/sessionManager.gd"
+SettingManager="*res://autoload/SettingManager.gd"
+
+[display]
+
+window/size/width=800
+window/size/height=480
+
+[gui]
+
+common/drop_mouse_on_gui_input_disabled=true
+
+[physics]
+
+common/enable_pause_aware_picking=true
+
+[rendering]
+
+quality/driver/driver_name="GLES2"
+vram_compression/import_etc=true
+vram_compression/import_etc2=false
+quality/directional_shadow/size=2048
+quality/directional_shadow/size.mobile=1024
+quality/shadow_atlas/size=2048
+quality/shadow_atlas/size.mobile=1024
+quality/shadow_atlas/cubemap_size=256
+environment/default_environment="res://default_env.tres"

@@ -1,0 +1,301 @@
+[gd_scene load_steps=12 format=2]
+
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=1]
+[ext_resource path="res://assets/fonts/VT323-Regular.ttf" type="DynamicFontData" id=2]
+[ext_resource path="res://scripts/scroll_input_catch.gd" type="Script" id=3]
+[ext_resource path="res://scenes/DataMenu/DataMenu.gd" type="Script" id=4]
+
+[sub_resource type="DynamicFont" id=1]
+size = 20
+outline_color = Color( 0, 0, 0, 1 )
+font_data = ExtResource( 2 )
+
+[sub_resource type="GDScript" id=3]
+script/source = "extends OptionButton
+
+func _ready():
+	# Clear any existing items
+	clear()
+	
+	# Add options
+	add_item(\"Chest\", 0)
+	add_item(\"Back\", 1)
+	add_item(\"Quads\", 2)
+	add_item(\"Hamstrings\", 3)
+	add_item(\"Glutes\", 4)
+	add_item(\"Shoulders\", 5)
+	add_item(\"Biceps\", 6)
+	add_item(\"Triceps\", 7)
+	add_item(\"Abs\", 8)
+	add_item(\"Calves\", 9)
+	add_item(\"Forearms\", 10)
+	add_item(\"All\", 11)
+	
+	select(11)
+"
+
+[sub_resource type="DynamicFont" id=2]
+size = 20
+outline_color = Color( 0, 0, 0, 1 )
+font_data = ExtResource( 2 )
+
+[sub_resource type="GDScript" id=4]
+script/source = "extends OptionButton
+
+func _ready():
+	# Clear any existing items
+	clear()
+	
+	# Add options
+	add_item(\"True\", 0)
+	add_item(\"False\", 1)
+	
+	add_item(\"All\", 2)
+	
+	select(2)
+"
+
+[sub_resource type="GDScript" id=5]
+script/source = "extends OptionButton
+
+func _ready():
+	# Clear any existing items
+	clear()
+	
+	# Add options
+	add_item(\"EASY\", 0)
+	add_item(\"MEDIUM\", 1)
+	add_item(\"HARD\", 2)
+	
+	add_item(\"All\", 3)
+	
+	select(3)
+"
+
+[sub_resource type="GDScript" id=6]
+script/source = "extends OptionButton
+
+func _ready():
+	# Clear any existing items
+	clear()
+	
+	# Add options
+	add_item(\"CONCENTRIC\", 0)
+	add_item(\"ECCENTRIC\", 1)
+	add_item(\"ISOMETRIC\", 2)
+	
+	add_item(\"All\", 3)
+	
+	select(3)
+"
+
+[sub_resource type="GDScript" id=7]
+script/source = "extends OptionButton
+
+func _ready():
+	# Clear any existing items
+	clear()
+	
+	# Add options
+	add_item(\"True\", 0)
+	add_item(\"False\", 1)
+	
+	add_item(\"All\", 2)
+	
+	select(2)
+"
+
+[node name="DataMenu" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource( 4 )
+
+[node name="CurrentSceneContent" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource( 1 )
+
+[node name="MC" type="MarginContainer" parent="CurrentSceneContent"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 10
+custom_constants/margin_top = 10
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 10
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/MC"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 790.0
+margin_bottom = 470.0
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/MC/VC"]
+margin_right = 780.0
+margin_bottom = 76.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.2
+
+[node name="InputPanelTarget" type="Panel" parent="CurrentSceneContent/MC/VC/HC"]
+margin_right = 122.0
+margin_bottom = 76.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/MC/VC/HC/InputPanelTarget"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/VC/HC/InputPanelTarget/VC"]
+margin_right = 122.0
+margin_bottom = 24.0
+size_flags_vertical = 7
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 1 )
+text = "Target Muscle"
+align = 1
+valign = 1
+
+[node name="InputTarget" type="OptionButton" parent="CurrentSceneContent/MC/VC/HC/InputPanelTarget/VC"]
+margin_top = 28.0
+margin_right = 122.0
+margin_bottom = 76.0
+size_flags_vertical = 7
+align = 1
+script = SubResource( 3 )
+
+[node name="InputPanelIsolation" type="Panel" parent="CurrentSceneContent/MC/VC/HC"]
+margin_left = 126.0
+margin_right = 249.0
+margin_bottom = 76.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/MC/VC/HC/InputPanelIsolation"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/VC/HC/InputPanelIsolation/VC"]
+margin_right = 123.0
+margin_bottom = 24.0
+size_flags_vertical = 7
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 2 )
+text = "Is Isolation?"
+align = 1
+valign = 1
+
+[node name="InputIsolation" type="OptionButton" parent="CurrentSceneContent/MC/VC/HC/InputPanelIsolation/VC"]
+margin_top = 28.0
+margin_right = 123.0
+margin_bottom = 76.0
+size_flags_vertical = 7
+align = 1
+script = SubResource( 4 )
+
+[node name="InputPanelIntensity" type="Panel" parent="CurrentSceneContent/MC/VC/HC"]
+margin_left = 253.0
+margin_right = 375.0
+margin_bottom = 76.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/MC/VC/HC/InputPanelIntensity"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/VC/HC/InputPanelIntensity/VC"]
+margin_right = 122.0
+margin_bottom = 24.0
+size_flags_vertical = 7
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 2 )
+text = "Intensity"
+align = 1
+valign = 1
+
+[node name="InputIntensity" type="OptionButton" parent="CurrentSceneContent/MC/VC/HC/InputPanelIntensity/VC"]
+margin_top = 28.0
+margin_right = 122.0
+margin_bottom = 76.0
+size_flags_vertical = 7
+align = 1
+script = SubResource( 5 )
+
+[node name="InputPanelCurve" type="Panel" parent="CurrentSceneContent/MC/VC/HC"]
+margin_left = 379.0
+margin_right = 502.0
+margin_bottom = 76.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/MC/VC/HC/InputPanelCurve"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/VC/HC/InputPanelCurve/VC"]
+margin_right = 123.0
+margin_bottom = 24.0
+size_flags_vertical = 7
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 2 )
+text = "Curve"
+align = 1
+valign = 1
+
+[node name="InputCurve" type="OptionButton" parent="CurrentSceneContent/MC/VC/HC/InputPanelCurve/VC"]
+margin_top = 28.0
+margin_right = 123.0
+margin_bottom = 76.0
+size_flags_vertical = 7
+align = 1
+script = SubResource( 6 )
+
+[node name="InputPanelBodyweight2" type="Panel" parent="CurrentSceneContent/MC/VC/HC"]
+margin_left = 506.0
+margin_right = 628.0
+margin_bottom = 76.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/MC/VC/HC/InputPanelBodyweight2"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/VC/HC/InputPanelBodyweight2/VC"]
+margin_right = 122.0
+margin_bottom = 24.0
+size_flags_vertical = 7
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 2 )
+text = "Is Bodyweight?"
+align = 1
+valign = 1
+
+[node name="InputBodyWeight" type="OptionButton" parent="CurrentSceneContent/MC/VC/HC/InputPanelBodyweight2/VC"]
+margin_top = 28.0
+margin_right = 122.0
+margin_bottom = 76.0
+size_flags_vertical = 7
+align = 1
+script = SubResource( 7 )
+
+[node name="AddExButton" type="Button" parent="CurrentSceneContent/MC/VC/HC"]
+margin_left = 632.0
+margin_right = 780.0
+margin_bottom = 76.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.2
+text = "Add Exercise"
+
+[node name="ScrollPanelContainer" type="Panel" parent="CurrentSceneContent/MC/VC"]
+margin_top = 80.0
+margin_right = 780.0
+margin_bottom = 460.0
+size_flags_vertical = 3
+
+[node name="ScrollContainer" type="ScrollContainer" parent="CurrentSceneContent/MC/VC/ScrollPanelContainer"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+scroll_horizontal_enabled = false
+script = ExtResource( 3 )
+
+[node name="ScrollContent" type="VBoxContainer" parent="CurrentSceneContent/MC/VC/ScrollPanelContainer/ScrollContainer"]
+margin_right = 780.0
+margin_bottom = 360.0
+rect_min_size = Vector2( 0, 360 )
+size_flags_horizontal = 3

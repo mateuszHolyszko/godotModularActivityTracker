@@ -1,0 +1,494 @@
+[gd_scene load_steps=9 format=2]
+
+[ext_resource path="res://assets/style/new_dynamicfont.tres" type="DynamicFont" id=1]
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=2]
+[ext_resource path="res://elements/ValueInput/ValueInput.gd" type="Script" id=3]
+[ext_resource path="res://assets/fonts/VT323-Regular.ttf" type="DynamicFontData" id=4]
+[ext_resource path="res://elements/Plotter/Plotter2D.gd" type="Script" id=5]
+[ext_resource path="res://scenes/OverviewMenu/MesurmentInput/MesurmentInput.gd" type="Script" id=6]
+
+[sub_resource type="GDScript" id=1]
+script/source = "extends OptionButton
+
+func _ready():
+	# Clear any existing items
+	clear()
+	
+	# Add measurement options
+	add_item(\"Weight\", 0)
+	add_item(\"Arms\", 1)
+	add_item(\"Chest\", 2)
+	add_item(\"Waist\", 3)
+	add_item(\"Thigh\", 4)
+	
+	# Select \"Weight\" as default (index 0)
+	select(0)
+"
+
+[sub_resource type="DynamicFont" id=2]
+size = 18
+font_data = ExtResource( 4 )
+
+[node name="MesurmentInput" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource( 6 )
+
+[node name="CurrentSceneContent" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource( 2 )
+
+[node name="MC" type="MarginContainer" parent="CurrentSceneContent"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 5
+custom_constants/margin_top = 5
+custom_constants/margin_left = 5
+custom_constants/margin_bottom = 5
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/MC"]
+margin_left = 5.0
+margin_top = 5.0
+margin_right = 795.0
+margin_bottom = 475.0
+
+[node name="LeftPanel" type="Panel" parent="CurrentSceneContent/MC/HC"]
+margin_right = 294.0
+margin_bottom = 470.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.6
+
+[node name="MC" type="MarginContainer" parent="CurrentSceneContent/MC/HC/LeftPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 5
+custom_constants/margin_top = 5
+custom_constants/margin_left = 5
+custom_constants/margin_bottom = 5
+
+[node name="VC_Mesurments" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC"]
+margin_left = 5.0
+margin_top = 5.0
+margin_right = 289.0
+margin_bottom = 465.0
+
+[node name="HC_Arms" type="HBoxContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments"]
+margin_right = 284.0
+margin_bottom = 35.0
+rect_min_size = Vector2( 0, 35 )
+alignment = 1
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Arms"]
+margin_top = 5.0
+margin_right = 50.0
+margin_bottom = 30.0
+rect_min_size = Vector2( 50, 0 )
+custom_fonts/font = ExtResource( 1 )
+text = "Arms"
+align = 1
+valign = 1
+
+[node name="HSplitContainer2" type="HSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Arms"]
+margin_left = 54.0
+margin_right = 87.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+
+[node name="Arms" type="Button" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Arms"]
+margin_left = 91.0
+margin_right = 192.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
+script = ExtResource( 3 )
+value = 30.0
+step = 0.25
+min_value = 1.0
+max_value = 80.0
+
+[node name="HSplitContainer" type="HSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Arms"]
+margin_left = 196.0
+margin_right = 230.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+
+[node name="Label2" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Arms"]
+margin_left = 234.0
+margin_top = 5.0
+margin_right = 284.0
+margin_bottom = 30.0
+rect_min_size = Vector2( 50, 0 )
+custom_fonts/font = ExtResource( 1 )
+text = "[cm]"
+align = 1
+valign = 1
+
+[node name="HC_Chest" type="HBoxContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments"]
+margin_top = 39.0
+margin_right = 284.0
+margin_bottom = 74.0
+rect_min_size = Vector2( 0, 35 )
+alignment = 1
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Chest"]
+margin_top = 5.0
+margin_right = 50.0
+margin_bottom = 30.0
+rect_min_size = Vector2( 50, 0 )
+custom_fonts/font = ExtResource( 1 )
+text = "Chest"
+align = 1
+valign = 1
+
+[node name="HSplitContainer2" type="HSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Chest"]
+margin_left = 54.0
+margin_right = 87.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+
+[node name="Chest" type="Button" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Chest"]
+margin_left = 91.0
+margin_right = 192.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
+script = ExtResource( 3 )
+value = 105.0
+step = 0.25
+min_value = 1.0
+max_value = 200.0
+
+[node name="HSplitContainer" type="HSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Chest"]
+margin_left = 196.0
+margin_right = 230.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+
+[node name="Label2" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Chest"]
+margin_left = 234.0
+margin_top = 5.0
+margin_right = 284.0
+margin_bottom = 30.0
+rect_min_size = Vector2( 50, 0 )
+custom_fonts/font = ExtResource( 1 )
+text = "[cm]"
+align = 1
+valign = 1
+
+[node name="HC_Waist" type="HBoxContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments"]
+margin_top = 78.0
+margin_right = 284.0
+margin_bottom = 113.0
+rect_min_size = Vector2( 0, 35 )
+alignment = 1
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Waist"]
+margin_top = 5.0
+margin_right = 50.0
+margin_bottom = 30.0
+rect_min_size = Vector2( 50, 0 )
+custom_fonts/font = ExtResource( 1 )
+text = "Waist"
+align = 1
+valign = 1
+
+[node name="HSplitContainer2" type="HSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Waist"]
+margin_left = 54.0
+margin_right = 87.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+
+[node name="Waist" type="Button" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Waist"]
+margin_left = 91.0
+margin_right = 192.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
+script = ExtResource( 3 )
+value = 100.0
+step = 0.25
+min_value = 1.0
+max_value = 200.0
+
+[node name="HSplitContainer" type="HSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Waist"]
+margin_left = 196.0
+margin_right = 230.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+
+[node name="Label2" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Waist"]
+margin_left = 234.0
+margin_top = 5.0
+margin_right = 284.0
+margin_bottom = 30.0
+rect_min_size = Vector2( 50, 0 )
+custom_fonts/font = ExtResource( 1 )
+text = "[cm]"
+align = 1
+valign = 1
+
+[node name="HC_Thigh" type="HBoxContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments"]
+margin_top = 117.0
+margin_right = 284.0
+margin_bottom = 152.0
+rect_min_size = Vector2( 0, 35 )
+alignment = 1
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Thigh"]
+margin_top = 5.0
+margin_right = 50.0
+margin_bottom = 30.0
+rect_min_size = Vector2( 50, 0 )
+custom_fonts/font = ExtResource( 1 )
+text = "Thigh"
+align = 1
+valign = 1
+
+[node name="HSplitContainer2" type="HSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Thigh"]
+margin_left = 54.0
+margin_right = 87.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+
+[node name="Thigh" type="Button" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Thigh"]
+margin_left = 91.0
+margin_right = 192.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
+script = ExtResource( 3 )
+value = 62.0
+step = 0.25
+min_value = 1.0
+max_value = 150.0
+
+[node name="HSplitContainer" type="HSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Thigh"]
+margin_left = 196.0
+margin_right = 230.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+
+[node name="Label2" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Thigh"]
+margin_left = 234.0
+margin_top = 5.0
+margin_right = 284.0
+margin_bottom = 30.0
+rect_min_size = Vector2( 50, 0 )
+custom_fonts/font = ExtResource( 1 )
+text = "[cm]"
+align = 1
+valign = 1
+
+[node name="VSplitContainer" type="VSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments"]
+margin_top = 156.0
+margin_right = 284.0
+margin_bottom = 359.0
+size_flags_vertical = 3
+
+[node name="HC_Weight" type="HBoxContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments"]
+margin_top = 363.0
+margin_right = 284.0
+margin_bottom = 398.0
+rect_min_size = Vector2( 0, 35 )
+alignment = 1
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Weight"]
+margin_top = 5.0
+margin_right = 60.0
+margin_bottom = 30.0
+rect_min_size = Vector2( 50, 0 )
+custom_fonts/font = ExtResource( 1 )
+text = "Weight"
+align = 1
+valign = 1
+
+[node name="HSplitContainer2" type="HSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Weight"]
+margin_left = 64.0
+margin_right = 95.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+
+[node name="Weight" type="Button" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Weight"]
+margin_left = 99.0
+margin_right = 194.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
+script = ExtResource( 3 )
+value = 70.0
+step = 0.25
+min_value = 30.0
+max_value = 200.0
+
+[node name="HSplitContainer" type="HSplitContainer" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Weight"]
+margin_left = 198.0
+margin_right = 230.0
+margin_bottom = 35.0
+size_flags_horizontal = 3
+
+[node name="Label2" type="Label" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/HC_Weight"]
+margin_left = 234.0
+margin_top = 5.0
+margin_right = 284.0
+margin_bottom = 30.0
+rect_min_size = Vector2( 50, 0 )
+custom_fonts/font = ExtResource( 1 )
+text = "[kg]"
+align = 1
+valign = 1
+
+[node name="SaveButton" type="Button" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments"]
+margin_top = 402.0
+margin_right = 284.0
+margin_bottom = 429.0
+text = "Save"
+
+[node name="ExitButton" type="Button" parent="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments"]
+margin_top = 433.0
+margin_right = 284.0
+margin_bottom = 460.0
+text = "Exit"
+
+[node name="RightPanel" type="Panel" parent="CurrentSceneContent/MC/HC"]
+margin_left = 298.0
+margin_right = 790.0
+margin_bottom = 470.0
+size_flags_horizontal = 3
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/RightPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="PlotterInputsPanel" type="Panel" parent="CurrentSceneContent/MC/HC/RightPanel/VC"]
+margin_right = 492.0
+margin_bottom = 107.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.3
+
+[node name="MC" type="MarginContainer" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 10
+custom_constants/margin_top = 10
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 10
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 482.0
+margin_bottom = 97.0
+
+[node name="OptionButton" type="OptionButton" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC"]
+margin_right = 224.0
+margin_bottom = 87.0
+size_flags_horizontal = 3
+align = 1
+script = SubResource( 1 )
+
+[node name="DayInputPanel" type="Panel" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC"]
+margin_left = 228.0
+margin_right = 306.0
+margin_bottom = 87.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.35
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC/DayInputPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC/DayInputPanel/VBoxContainer"]
+margin_right = 78.0
+margin_bottom = 19.0
+custom_fonts/font = SubResource( 2 )
+text = "Day"
+align = 1
+valign = 1
+
+[node name="DayInput" type="Button" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC/DayInputPanel/VBoxContainer"]
+margin_top = 23.0
+margin_right = 78.0
+margin_bottom = 87.0
+size_flags_vertical = 3
+script = ExtResource( 3 )
+max_value = 31.0
+
+[node name="MonthInputPanel2" type="Panel" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC"]
+margin_left = 310.0
+margin_right = 389.0
+margin_bottom = 87.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.35
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC/MonthInputPanel2"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC/MonthInputPanel2/VBoxContainer"]
+margin_right = 79.0
+margin_bottom = 19.0
+custom_fonts/font = SubResource( 2 )
+text = "Month"
+align = 1
+valign = 1
+
+[node name="MonthInput" type="Button" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC/MonthInputPanel2/VBoxContainer"]
+margin_top = 23.0
+margin_right = 79.0
+margin_bottom = 87.0
+size_flags_vertical = 3
+script = ExtResource( 3 )
+value = 4.0
+max_value = 12.0
+
+[node name="YearInputPanel3" type="Panel" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC"]
+margin_left = 393.0
+margin_right = 472.0
+margin_bottom = 87.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.35
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC/YearInputPanel3"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC/YearInputPanel3/VBoxContainer"]
+margin_right = 79.0
+margin_bottom = 19.0
+custom_fonts/font = SubResource( 2 )
+text = "Year"
+align = 1
+valign = 1
+
+[node name="YearInput" type="Button" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterInputsPanel/MC/HC/YearInputPanel3/VBoxContainer"]
+margin_top = 23.0
+margin_right = 79.0
+margin_bottom = 87.0
+size_flags_vertical = 3
+script = ExtResource( 3 )
+max_value = 31.0
+
+[node name="PlotterPanel" type="Panel" parent="CurrentSceneContent/MC/HC/RightPanel/VC"]
+margin_top = 111.0
+margin_right = 492.0
+margin_bottom = 470.0
+size_flags_vertical = 3
+
+[node name="MarginContainer" type="MarginContainer" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 30
+custom_constants/margin_top = 20
+custom_constants/margin_left = 30
+custom_constants/margin_bottom = 20
+
+[node name="plot" type="Control" parent="CurrentSceneContent/MC/HC/RightPanel/VC/PlotterPanel/MarginContainer"]
+margin_left = 30.0
+margin_top = 20.0
+margin_right = 462.0
+margin_bottom = 339.0
+script = ExtResource( 5 )
+
+[connection signal="pressed" from="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/SaveButton" to="." method="_on_SaveButton_pressed"]
+[connection signal="pressed" from="CurrentSceneContent/MC/HC/LeftPanel/MC/VC_Mesurments/ExitButton" to="." method="_on_ExitButton_pressed"]

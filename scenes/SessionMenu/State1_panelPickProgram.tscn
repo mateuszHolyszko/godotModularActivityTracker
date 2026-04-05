@@ -1,0 +1,467 @@
+[gd_scene load_steps=9 format=2]
+
+[ext_resource path="res://assets/style/new_dynamicfont.tres" type="DynamicFont" id=1]
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=2]
+[ext_resource path="res://scenes/SessionMenu/State1_panelPickProgram.gd" type="Script" id=3]
+
+[sub_resource type="StyleBoxEmpty" id=2]
+
+[sub_resource type="GDScript" id=5]
+script/source = "extends Panel
+
+var chart = null
+var no_data_label = null
+var is_initialized = false
+
+func _ready():
+	# Create and add chart
+	chart = BarChart.new()
+	chart.set_anchors_preset(Control.PRESET_WIDE)
+	chart.margin_left = 0
+	chart.margin_right = 0
+	chart.margin_top = 0
+	chart.margin_bottom = 0
+	add_child(chart)
+	
+	# Create no data label (initially hidden)
+	no_data_label = Label.new()
+	no_data_label.text = \"No sessions found\\n in the last 14 days\"
+	no_data_label.set(\"custom_fonts/font\", preload(\"res://assets/style/new_dynamicfont.tres\"))
+	no_data_label.set_align(Label.ALIGN_CENTER)
+	no_data_label.set_valign(Label.VALIGN_CENTER)
+	no_data_label.set_v_size_flags( SIZE_EXPAND_FILL )
+	no_data_label.visible = false
+	add_child(no_data_label)
+	
+	SessionManager.connect(\"sessions_loaded\", self, \"_on_sessions_loaded\")
+	DataManager.connect(\"user_changed\", self, \"_on_current_user_changed\")
+	
+	# Initial data load
+	_load_and_display_data()
+
+func _load_and_display_data():
+	\"\"\"Load volume data and update the display\"\"\"
+	# Check if chart is valid
+	if not is_instance_valid(chart):
+		return
+	
+	# Use yield instead of await
+	yield(get_tree().create_timer(0.1), \"timeout\")  # Wait, probably for user to be selected (not sure)
+	
+	# Check if current_user exists
+	if DataManager.current_user == null:
+		_show_no_data_label(true, \"Please select a user\")
+		chart.visible = false
+		return
+	
+	# Ensure SessionManager is available
+	if not SessionManager:
+		push_error(\"SessionManager not found!\")
+		_show_no_data_label(true, \"SessionManager not available\")
+		chart.visible = false
+		return
+	
+	# Get Volume summary
+	var now = OS.get_unix_time()
+	var start_time = now - 14 * 24 * 60 * 60
+	
+	# Check if get_volume_summary exists and is callable
+	if not SessionManager.has_method(\"get_volume_summary\"):
+		push_error(\"SessionManager.get_volume_summary not found!\")
+		_show_no_data_label(true, \"Data method not available\")
+		chart.visible = false
+		return
+	
+	var sets_this_week = SessionManager.get_volume_summary(start_time, now)
+	
+	# Check if we have valid data
+	var has_data = false
+	if sets_this_week and typeof(sets_this_week) == TYPE_DICTIONARY and not sets_this_week.empty():
+		# Check if any value is greater than 0
+		for value in sets_this_week.values():
+			if value > 0:
+				has_data = true
+				break
+	
+	if has_data:
+		_show_no_data_label(false)
+		chart.visible = true
+		chart.set_data(sets_this_week)
+	else:
+		_show_no_data_label(true, \"No sessions found\\n in the last 14 days\")
+		chart.visible = false
+
+func _on_sessions_loaded():
+	\"\"\"Handle sessions_loaded signal from SessionManager\"\"\"
+	_load_and_display_data()
+
+func _on_current_user_changed():
+	\"\"\"Handle user change events\"\"\"
+	_load_and_display_data()
+
+func _show_no_data_label(show, message = \"\"):
+	\"\"\"Show or hide the no data label with optional custom message\"\"\"
+	if not no_data_label:
+		return
+	
+	if message:
+		no_data_label.text = message
+	
+	no_data_label.visible = show
+	
+	# Center the label when visible
+	if show:
+		# Need to wait one frame for proper sizing
+		yield(get_tree(), \"idle_frame\")
+		var center_x = (rect_size.x - no_data_label.rect_size.x) / 2
+		var center_y = (rect_size.y - no_data_label.rect_size.y) / 2
+		no_data_label.set_position(Vector2(center_x, center_y))
+
+func _on_resized():
+	\"\"\"Handle panel resize to reposition label if needed\"\"\"
+	if no_data_label and no_data_label.visible:
+		var center_x = (rect_size.x - no_data_label.rect_size.x) / 2
+		var center_y = (rect_size.y - no_data_label.rect_size.y) / 2
+		no_data_label.set_position(Vector2(center_x, center_y))
+
+func _exit_tree():
+	\"\"\"Clean up connections when exiting\"\"\"
+	if SessionManager and SessionManager.has_signal(\"sessions_loaded\"):
+		if SessionManager.is_connected(\"sessions_loaded\", self, \"_on_sessions_loaded\"):
+			SessionManager.disconnect(\"sessions_loaded\", self, \"_on_sessions_loaded\")
+	
+	if DataManager and DataManager.has_signal(\"user_changed\"):
+		if DataManager.is_connected(\"user_changed\", self, \"_on_current_user_changed\"):
+			DataManager.disconnect(\"user_changed\", self, \"_on_current_user_changed\")
+"
+
+[sub_resource type="GDScript" id=4]
+script/source = "extends VBoxContainer
+
+var sessions = []  # Array[HypertrophySessionResource]
+var is_loading = false
+
+# Load dynamic font
+var dynamic_font = preload(\"res://assets/style/new_dynamicfont.tres\")
+
+# Called when the node enters the scene tree for the first time.
+func _ready():
+	# Connect to DataManager's user_changed signal
+	if SessionManager:
+		SessionManager.connect(\"sessions_loaded\", self, \"_on_sessions_changed\")
+		#SessionManager.session_ended.connect(_on_sessions_changed) # made it so Session manager reloads Sessions after session ends, so sessions_loaded will be emited making this redundant 
+	else:
+		print(\"Warning: DataManager not found\")
+	
+	grow_vertical = Control.GROW_DIRECTION_END
+	
+	# Initial load
+	_refresh_session_list()
+
+# Called when the user changes
+func _on_sessions_changed():
+	print(\"User changed, refreshing session history\")
+	_refresh_session_list()
+
+# Refresh the session list
+func _refresh_session_list():
+	if is_loading:
+		return
+	
+	is_loading = true
+	
+	# Clear existing children
+	_clear_children()
+	
+	# Show loading message
+	_show_loading_message()
+	
+	# Use call_deferred to allow UI to update
+	call_deferred(\"_load_and_display_sessions\")
+
+func _load_and_display_sessions():
+	# Get sessions from the last week
+	sessions = _get_sessions_from_last_week()
+	
+	# Clear loading message and display sessions
+	_clear_children()
+	_create_session_labels(sessions)
+	
+	is_loading = false
+
+# Get sessions from the last 7 days (1 week)
+func _get_sessions_from_last_week():
+	var now = OS.get_unix_time()
+	var one_week_ago = now - (7 * 24 * 60 * 60)
+	
+	var all_sessions = SessionManager.get_sessions_in_range(one_week_ago, now)
+	
+	# Sort by most recent first
+	all_sessions.sort_custom(self, \"_compare_sessions_descending\")
+	
+	# Get up to 10 most recent sessions
+	return all_sessions.slice(0, min(all_sessions.size(), 10))
+
+# Helper function for sorting sessions
+func _compare_sessions_descending(a, b):
+	return a.timestamp_start > b.timestamp_start
+
+# Create labels for each session
+func _create_session_labels(sessions):
+	if sessions.empty():
+		_show_empty_message()
+		return
+	
+	for session in sessions:
+		var session_item = _create_session_item(session)
+		add_child(session_item)
+
+func _create_session_item(session):
+	# Create a container for the session item
+	var container = HBoxContainer.new()
+	container.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_FILL
+	
+	# Create program name label (left side)
+	var program_label = Label.new()
+	program_label.text = _get_program_name(session)
+	program_label.set(\"custom_fonts/font\", dynamic_font)
+	program_label.set(\"custom_colors/font_color\", Color.white)
+	program_label.set(\"custom_constants/margin_bottom\", 2)
+	program_label.set(\"custom_constants/margin_top\", 2)
+	program_label.set(\"custom_constants/margin_left\", 5)
+	program_label.set(\"custom_constants/margin_right\", 5)
+	program_label.set_align(Label.ALIGN_LEFT)  # Horizontal alignment
+	program_label.set_valign(Label.VALIGN_CENTER)  # Vertical alignment
+	program_label.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_FILL
+	
+	# Create date label (right side)
+	var date_label = Label.new()
+	date_label.text = _format_date(session.timestamp_start)
+	date_label.set(\"custom_fonts/font\", dynamic_font)
+	date_label.set(\"custom_colors/font_color\", Color.white)
+	date_label.set(\"custom_constants/margin_bottom\", 2)
+	date_label.set(\"custom_constants/margin_top\", 2)
+	date_label.set(\"custom_constants/margin_left\", 5)
+	date_label.set(\"custom_constants/margin_right\", 5)
+	date_label.set_align(Label.ALIGN_RIGHT)  # Horizontal alignment
+	date_label.set_valign(Label.VALIGN_CENTER)  # Vertical alignment
+	
+	# Add both labels to the container
+	container.add_child(program_label)
+	container.add_child(date_label)
+	
+	return container
+
+func _get_program_name(session):
+	if session.program and session.program.name:
+		return session.program.name
+	return \"Unknown Program\"
+
+func _format_date(timestamp):
+	var date_time = OS.get_datetime_from_unix_time(timestamp)
+	var date_str = \"%04d-%02d-%02d\" % [date_time.year, date_time.month, date_time.day]
+	return date_str
+
+func _show_loading_message():
+	var label = Label.new()
+	label.text = \"Loading sessions...\"
+	label.set(\"custom_fonts/font\", dynamic_font)
+	label.set(\"custom_colors/font_color\", Color.gray)
+	label.set_align(Label.ALIGN_CENTER)
+	label.set_valign(Label.VALIGN_CENTER)
+	add_child(label)
+
+func _show_empty_message():
+	var label = Label.new()
+	label.text = \"No sessions found\\n in the last week\"
+	label.set(\"custom_fonts/font\", dynamic_font)
+	label.set(\"custom_colors/font_color\", Color.gray)
+	label.set_align(Label.ALIGN_CENTER)
+	label.set_valign(Label.VALIGN_CENTER)
+	label.set_v_size_flags( SIZE_EXPAND_FILL)
+	add_child(label)
+
+func _clear_children():
+	for child in get_children():
+		child.queue_free()
+
+# Public method to manually refresh
+func refresh():
+	_refresh_session_list()
+"
+
+[sub_resource type="DynamicFontData" id=1]
+font_path = "res://assets/fonts/VT323-Regular.ttf"
+
+[sub_resource type="DynamicFont" id=3]
+size = 32
+outline_color = Color( 0, 0, 0, 1 )
+font_data = SubResource( 1 )
+
+[node name="State1_panelPickProgram" type="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource( 2 )
+script = ExtResource( 3 )
+
+[node name="MC" type="MarginContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 10
+custom_constants/margin_top = 10
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 10
+
+[node name="HC" type="HBoxContainer" parent="MC"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 790.0
+margin_bottom = 470.0
+
+[node name="LastSessionsSummary" type="Panel" parent="MC/HC"]
+margin_right = 344.0
+margin_bottom = 460.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.8
+custom_styles/panel = SubResource( 2 )
+
+[node name="VC" type="VBoxContainer" parent="MC/HC/LastSessionsSummary"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="TargetVolumePanel" type="Panel" parent="MC/HC/LastSessionsSummary/VC"]
+margin_right = 344.0
+margin_bottom = 228.0
+size_flags_vertical = 3
+
+[node name="noData" type="Panel" parent="MC/HC/LastSessionsSummary/VC/TargetVolumePanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VC" type="VBoxContainer" parent="MC/HC/LastSessionsSummary/VC/TargetVolumePanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="LabelPanel" type="Panel" parent="MC/HC/LastSessionsSummary/VC/TargetVolumePanel/VC"]
+margin_right = 344.0
+margin_bottom = 38.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.2
+
+[node name="Label" type="Label" parent="MC/HC/LastSessionsSummary/VC/TargetVolumePanel/VC/LabelPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_fonts/font = ExtResource( 1 )
+text = "Volume Summary (14 days)"
+align = 1
+valign = 1
+
+[node name="BarChartVolSumPanel" type="Panel" parent="MC/HC/LastSessionsSummary/VC/TargetVolumePanel/VC"]
+margin_top = 38.0
+margin_right = 344.0
+margin_bottom = 228.0
+size_flags_vertical = 3
+script = SubResource( 5 )
+
+[node name="SessionHistoryPanel" type="Panel" parent="MC/HC/LastSessionsSummary/VC"]
+margin_top = 232.0
+margin_right = 344.0
+margin_bottom = 460.0
+size_flags_vertical = 3
+
+[node name="VC" type="VBoxContainer" parent="MC/HC/LastSessionsSummary/VC/SessionHistoryPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="LabelPanel" type="Panel" parent="MC/HC/LastSessionsSummary/VC/SessionHistoryPanel/VC"]
+margin_right = 344.0
+margin_bottom = 38.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.2
+
+[node name="Label" type="Label" parent="MC/HC/LastSessionsSummary/VC/SessionHistoryPanel/VC/LabelPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_fonts/font = ExtResource( 1 )
+text = "Session History"
+align = 1
+valign = 1
+
+[node name="Panel" type="Panel" parent="MC/HC/LastSessionsSummary/VC/SessionHistoryPanel/VC"]
+margin_top = 38.0
+margin_right = 344.0
+margin_bottom = 228.0
+size_flags_vertical = 3
+
+[node name="MC" type="MarginContainer" parent="MC/HC/LastSessionsSummary/VC/SessionHistoryPanel/VC/Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 5
+custom_constants/margin_top = 5
+custom_constants/margin_left = 5
+custom_constants/margin_bottom = 5
+
+[node name="V_session_history_container" type="VBoxContainer" parent="MC/HC/LastSessionsSummary/VC/SessionHistoryPanel/VC/Panel/MC"]
+margin_left = 5.0
+margin_top = 5.0
+margin_right = 339.0
+margin_bottom = 185.0
+script = SubResource( 4 )
+
+[node name="noData" type="Panel" parent="MC/HC/LastSessionsSummary/VC/SessionHistoryPanel"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="MC/HC/LastSessionsSummary/VC/SessionHistoryPanel/noData"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_fonts/font = ExtResource( 1 )
+text = "No Data"
+align = 1
+valign = 1
+
+[node name="VC" type="VBoxContainer" parent="MC/HC"]
+margin_left = 348.0
+margin_right = 780.0
+margin_bottom = 460.0
+size_flags_horizontal = 3
+
+[node name="Panel" type="Panel" parent="MC/HC/VC"]
+margin_right = 432.0
+margin_bottom = 76.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.2
+
+[node name="Label" type="Label" parent="MC/HC/VC/Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_fonts/font = SubResource( 3 )
+text = "Choose a program to run:"
+align = 1
+valign = 1
+
+[node name="PanelProgramList" type="Panel" parent="MC/HC/VC"]
+margin_top = 80.0
+margin_right = 432.0
+margin_bottom = 460.0
+size_flags_vertical = 3
+
+[node name="ProgramListContainer" type="VBoxContainer" parent="MC/HC/VC/PanelProgramList"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+alignment = 1
+
+[node name="noData" type="Panel" parent="MC/HC/VC/PanelProgramList"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="MC/HC/VC/PanelProgramList/noData"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_fonts/font = ExtResource( 1 )
+text = "No User Selected"
+align = 1
+valign = 1

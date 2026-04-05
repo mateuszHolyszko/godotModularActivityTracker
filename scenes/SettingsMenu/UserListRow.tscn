@@ -1,0 +1,209 @@
+[gd_scene load_steps=12 format=2]
+
+[ext_resource path="res://assets/icons/trash-svgrepo-com.svg" type="Texture" id=1]
+[ext_resource path="res://elements/KeyBoardInput/KeyBoardInput.tscn" type="PackedScene" id=2]
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=3]
+[ext_resource path="res://assets/icons/unlink-svgrepo-com.svg" type="Texture" id=4]
+[ext_resource path="res://elements/KeyBoardInput/KeyboardInputButton.gd" type="Script" id=5]
+
+[sub_resource type="GDScript" id=6]
+script/source = "extends Control
+
+export(Resource) var user = null
+onready var UserLabel = $Panel/HC/LabelPanel/UserLabel
+onready var RenameButton = $Panel/HC/EditPanel/HC/RenamePanel/RenameButton
+onready var DeleteButton = $Panel/HC/EditPanel/HC/DeletePanel/DeleteButton
+
+var custom_dialog_scene = preload(\"res://elements/ConfirmationCustomDialog/ConfirmationCustomDialog.tscn\") 
+var custom_dialog = null
+
+func _ready():
+	
+	RenameButton.gui_root_path = MenuManager.main_control.get_path()
+	
+	if not (user is UserResource):
+		#print(\"Error: user is not a valid UserResource, deleting instance\")
+		queue_free()
+		return
+	
+	UserLabel.text = user.name
+	
+	# Connect button signals
+	RenameButton.connect(\"text_changed\", self, \"_on_rename_pressed\")
+	DeleteButton.connect(\"pressed\", self, \"_on_delete_pressed_with_confirmation\")
+	DataManager.connect(\"user_changed\", self, \"_on_user_changed\")
+	
+	_on_user_changed(DataManager.current_user)
+
+func _on_rename_pressed(new_name):
+	RenameButton.text = \"\"
+	print(\"Rename button pressed for user: \", user.name, \" New Name: \", new_name)
+	
+	# Rename the user and persist to disk
+	user.name = new_name
+	DataManager.save_user(user)
+	UserLabel.text = new_name
+	
+	_refresh_parent_list()
+
+func _on_delete_pressed_with_confirmation():
+	#DeleteButton.gui_root_path = MenuManager.main_control.get_path()
+	
+	# Instance custom dialog from scene
+	custom_dialog = custom_dialog_scene.instance()
+	
+	# Connect signals
+	custom_dialog.connect(\"confirmed\", self, \"_confirm_delete\")
+	custom_dialog.connect(\"canceled\", self, \"_on_delete_canceled\")
+	
+	# Add dialog to the scene
+	MenuManager.main_control.add_child(custom_dialog)
+	
+	# Show the dialog
+	custom_dialog.show_dialog(\"Delete User\", \"Are you sure you want to delete user: \" + user.name + \"?\")
+
+func _confirm_delete():
+	print(\"Deleting user: \", user.name)
+	
+	# Remove the .tres file from disk
+	var user_path = DataManager.USER_DIR + user.id + \".tres\"
+	var dir = Directory.new()
+	dir.remove(user_path)
+	
+	# Remove from the in-memory users array
+	var users_array = DataManager.users
+	var index = users_array.find(user)
+	if index != -1:
+		users_array.remove(index)
+	
+	# If this was the active user, clear the current_user
+	if DataManager.current_user == user:
+		DataManager.current_user = null
+	
+	# Remove this card from the scene
+	queue_free()
+	
+	_refresh_parent_list()
+
+func _on_delete_canceled():
+	print(\"Delete canceled for user: \", user.name)
+
+func _refresh_parent_list():
+	var parent_container = get_parent()
+	
+	if parent_container and parent_container.has_method(\"refresh_user_list\"):
+		parent_container.refresh_user_list()
+	else:
+		print(\"Parent container doesn't have refresh_user_list method\")
+
+func update_user_label(new_name):
+	UserLabel.text = new_name
+	
+func _on_user_changed(current_user):
+	# print(\" HEREEEE\")
+	if current_user == user:
+		RenameButton.disabled = true
+		DeleteButton.disabled = true
+	else:
+		RenameButton.disabled = false
+		DeleteButton.disabled = false
+"
+
+[sub_resource type="DynamicFontData" id=1]
+font_path = "res://assets/fonts/VT323-Regular.ttf"
+
+[sub_resource type="DynamicFont" id=2]
+size = 30
+outline_color = Color( 0, 0, 0, 1 )
+font_data = SubResource( 1 )
+
+[sub_resource type="StyleBoxEmpty" id=3]
+
+[sub_resource type="StyleBoxEmpty" id=4]
+
+[sub_resource type="StyleBoxEmpty" id=5]
+
+[node name="UserListRow" type="Control"]
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+rect_min_size = Vector2( 0, 50 )
+theme = ExtResource( 3 )
+script = SubResource( 6 )
+
+[node name="Panel" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="HC" type="HBoxContainer" parent="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="LabelPanel" type="Panel" parent="Panel/HC"]
+margin_right = 533.0
+margin_bottom = 50.0
+size_flags_horizontal = 3
+
+[node name="UserLabel" type="Label" parent="Panel/HC/LabelPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_fonts/font = SubResource( 2 )
+text = "User Name"
+align = 1
+valign = 1
+
+[node name="EditPanel" type="Panel" parent="Panel/HC"]
+margin_left = 533.0
+margin_right = 800.0
+margin_bottom = 50.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.5
+
+[node name="HC" type="HBoxContainer" parent="Panel/HC/EditPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="RenamePanel" type="Panel" parent="Panel/HC/EditPanel/HC"]
+margin_right = 131.0
+margin_bottom = 50.0
+size_flags_horizontal = 3
+custom_styles/panel = SubResource( 3 )
+
+[node name="RenameButton" type="Button" parent="Panel/HC/EditPanel/HC/RenamePanel"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = -17.5
+margin_top = -17.5
+margin_right = 17.5
+margin_bottom = 17.5
+rect_min_size = Vector2( 35, 35 )
+custom_styles/normal = SubResource( 4 )
+icon = ExtResource( 4 )
+expand_icon = true
+script = ExtResource( 5 )
+keyboard_scene = ExtResource( 2 )
+
+[node name="DeletePanel" type="Panel" parent="Panel/HC/EditPanel/HC"]
+margin_left = 135.0
+margin_right = 267.0
+margin_bottom = 50.0
+size_flags_horizontal = 3
+custom_styles/panel = SubResource( 3 )
+
+[node name="DeleteButton" type="Button" parent="Panel/HC/EditPanel/HC/DeletePanel"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = -20.0
+margin_top = -17.5
+margin_right = 20.0
+margin_bottom = 17.5
+rect_min_size = Vector2( 35, 35 )
+custom_styles/normal = SubResource( 5 )
+icon = ExtResource( 1 )
+icon_align = 1
+expand_icon = true

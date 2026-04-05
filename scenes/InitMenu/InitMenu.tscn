@@ -1,0 +1,376 @@
+[gd_scene load_steps=10 format=2]
+
+[ext_resource path="res://assets/style/theme.tres" type="Theme" id=1]
+[ext_resource path="res://assets/images/logo.png" type="Texture" id=2]
+[ext_resource path="res://assets/fonts/VT323-Regular.ttf" type="DynamicFontData" id=3]
+[ext_resource path="res://scenes/InitMenu/LoadingPanel.gd" type="Script" id=4]
+[ext_resource path="res://assets/models/Body35.obj" type="ArrayMesh" id=5]
+
+[sub_resource type="GDScript" id=4]
+script/source = "extends MeshInstance
+
+var base_speed = 0.5
+var speed_multiplier = 5.0
+var transition_zone = 10.0 # Degrees for smooth transition
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta):
+	# Get current rotation in degrees (convert from radians)
+	var current_rotation_deg = rad2deg(rotation.y)
+	
+	# Normalize angle to -180 to 180 range
+	current_rotation_deg = fmod(current_rotation_deg, 360)
+	if current_rotation_deg > 180:
+		current_rotation_deg -= 360
+	elif current_rotation_deg < -180:
+		current_rotation_deg += 360
+	
+	# Calculate angle distance from front (0 degrees)
+	var angle_from_front = abs(current_rotation_deg)
+	
+	# Determine speed multiplier based on angle
+	if angle_from_front <= 45:
+		# Front zone - normal speed
+		var current_multiplier = 1.0
+		rotation.y += delta * base_speed * current_multiplier
+	else:
+		# Outside front - double speed
+		rotation.y += delta * base_speed * speed_multiplier
+	
+	# Optional: Print current angle for debugging
+	# print(\"Angle: \", current_rotation_deg, \" Speed multiplier: \", current_multiplier)
+"
+
+[sub_resource type="DynamicFont" id=1]
+size = 22
+font_data = ExtResource( 3 )
+
+[sub_resource type="StyleBoxEmpty" id=2]
+
+[sub_resource type="DynamicFont" id=3]
+size = 22
+font_data = ExtResource( 3 )
+
+[node name="InitMenu" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource( 1 )
+
+[node name="CurrentSceneContent" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="MarginContainer" type="MarginContainer" parent="CurrentSceneContent/HC"]
+margin_right = 398.0
+margin_bottom = 480.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_constants/margin_right = 10
+custom_constants/margin_top = 10
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 10
+
+[node name="ViewportContainer" type="ViewportContainer" parent="CurrentSceneContent/HC/MarginContainer"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 388.0
+margin_bottom = 470.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+stretch = true
+
+[node name="Viewport" type="Viewport" parent="CurrentSceneContent/HC/MarginContainer/ViewportContainer"]
+size = Vector2( 378, 460 )
+transparent_bg = true
+handle_input_locally = false
+render_target_update_mode = 3
+
+[node name="Spatial" type="Spatial" parent="CurrentSceneContent/HC/MarginContainer/ViewportContainer/Viewport"]
+
+[node name="DirectionalLight" type="DirectionalLight" parent="CurrentSceneContent/HC/MarginContainer/ViewportContainer/Viewport"]
+transform = Transform( 0.930091, 0, 0.367329, 0, 1, 0, -0.367329, 0, 0.930091, -130.425, 0, -36.3545 )
+light_energy = 0.5
+
+[node name="MeshInstance" type="MeshInstance" parent="CurrentSceneContent/HC/MarginContainer/ViewportContainer/Viewport"]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 7.9449, -30.8706, 0 )
+mesh = ExtResource( 5 )
+script = SubResource( 4 )
+
+[node name="Camera" type="Camera" parent="CurrentSceneContent/HC/MarginContainer/ViewportContainer/Viewport"]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.08, 69.1081 )
+projection = 1
+fov = 115.3
+size = 125.0
+far = 200.0
+
+[node name="InfoPanel" type="Panel" parent="CurrentSceneContent/HC"]
+margin_left = 402.0
+margin_right = 800.0
+margin_bottom = 480.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = ExtResource( 1 )
+
+[node name="MC" type="MarginContainer" parent="CurrentSceneContent/HC/InfoPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 5
+custom_constants/margin_top = 5
+custom_constants/margin_left = 5
+custom_constants/margin_bottom = 5
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/HC/InfoPanel/MC"]
+margin_left = 5.0
+margin_top = 5.0
+margin_right = 393.0
+margin_bottom = 475.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="TopPanel" type="Panel" parent="CurrentSceneContent/HC/InfoPanel/MC/VC"]
+margin_right = 388.0
+margin_bottom = 174.0
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.6
+
+[node name="MC" type="MarginContainer" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/TopPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 5
+custom_constants/margin_top = 5
+custom_constants/margin_left = 5
+custom_constants/margin_bottom = 5
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/TopPanel/MC"]
+margin_left = 5.0
+margin_top = 5.0
+margin_right = 383.0
+margin_bottom = 169.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/TopPanel/MC/HC"]
+margin_right = 187.0
+margin_bottom = 164.0
+size_flags_horizontal = 3
+size_flags_vertical = 7
+custom_fonts/font = SubResource( 1 )
+text = "  Version-InDev3
+
+  Engine-Godot3.6.2
+
+  Author-Mat"
+valign = 1
+
+[node name="TextureRect" type="TextureRect" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/TopPanel/MC/HC"]
+margin_left = 224.0
+margin_top = 22.0
+margin_right = 344.0
+margin_bottom = 142.0
+rect_min_size = Vector2( 120, 120 )
+size_flags_horizontal = 6
+size_flags_vertical = 4
+texture = ExtResource( 2 )
+expand = true
+
+[node name="LoadingPanel" type="Panel" parent="CurrentSceneContent/HC/InfoPanel/MC/VC"]
+margin_top = 178.0
+margin_right = 388.0
+margin_bottom = 470.0
+size_flags_vertical = 3
+script = ExtResource( 4 )
+
+[node name="MC" type="MarginContainer" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 10
+custom_constants/margin_top = 5
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 5
+
+[node name="VC" type="VBoxContainer" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC"]
+margin_left = 10.0
+margin_top = 5.0
+margin_right = 378.0
+margin_bottom = 287.0
+
+[node name="OverviewPanel" type="Panel" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC"]
+margin_right = 368.0
+margin_bottom = 43.0
+size_flags_vertical = 3
+custom_styles/panel = SubResource( 2 )
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/OverviewPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/OverviewPanel/HC"]
+margin_top = 10.0
+margin_right = 121.0
+margin_bottom = 33.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 3 )
+text = "Overview"
+align = 1
+
+[node name="OverviewBar" type="ProgressBar" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/OverviewPanel/HC"]
+margin_left = 125.0
+margin_top = 11.0
+margin_right = 368.0
+margin_bottom = 32.0
+rect_min_size = Vector2( 0, 20 )
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Models3dPanel" type="Panel" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC"]
+margin_top = 47.0
+margin_right = 368.0
+margin_bottom = 91.0
+size_flags_vertical = 3
+custom_styles/panel = SubResource( 2 )
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/Models3dPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/Models3dPanel/HC"]
+margin_top = 10.0
+margin_right = 121.0
+margin_bottom = 33.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 3 )
+text = "3D Scenes"
+align = 1
+
+[node name="Models3dBar" type="ProgressBar" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/Models3dPanel/HC"]
+margin_left = 125.0
+margin_top = 11.0
+margin_right = 368.0
+margin_bottom = 32.0
+rect_min_size = Vector2( 0, 20 )
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="SessionPanel" type="Panel" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC"]
+margin_top = 95.0
+margin_right = 368.0
+margin_bottom = 139.0
+size_flags_vertical = 3
+custom_styles/panel = SubResource( 2 )
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/SessionPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/SessionPanel/HC"]
+margin_top = 10.0
+margin_right = 121.0
+margin_bottom = 33.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 3 )
+text = "Session"
+align = 1
+
+[node name="SessionBar" type="ProgressBar" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/SessionPanel/HC"]
+margin_left = 125.0
+margin_top = 11.0
+margin_right = 368.0
+margin_bottom = 32.0
+rect_min_size = Vector2( 0, 20 )
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="ProgramPanel" type="Panel" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC"]
+margin_top = 143.0
+margin_right = 368.0
+margin_bottom = 186.0
+size_flags_vertical = 3
+custom_styles/panel = SubResource( 2 )
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/ProgramPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/ProgramPanel/HC"]
+margin_top = 10.0
+margin_right = 121.0
+margin_bottom = 33.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 3 )
+text = "Program"
+align = 1
+
+[node name="ProgramBar" type="ProgressBar" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/ProgramPanel/HC"]
+margin_left = 125.0
+margin_top = 11.0
+margin_right = 368.0
+margin_bottom = 32.0
+rect_min_size = Vector2( 0, 20 )
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="DataPanel" type="Panel" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC"]
+margin_top = 190.0
+margin_right = 368.0
+margin_bottom = 234.0
+size_flags_vertical = 3
+custom_styles/panel = SubResource( 2 )
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/DataPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/DataPanel/HC"]
+margin_top = 10.0
+margin_right = 121.0
+margin_bottom = 33.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 3 )
+text = "Data"
+align = 1
+
+[node name="DataBar" type="ProgressBar" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/DataPanel/HC"]
+margin_left = 125.0
+margin_top = 11.0
+margin_right = 368.0
+margin_bottom = 32.0
+rect_min_size = Vector2( 0, 20 )
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="SettingsPanel" type="Panel" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC"]
+margin_top = 238.0
+margin_right = 368.0
+margin_bottom = 282.0
+size_flags_vertical = 3
+custom_styles/panel = SubResource( 2 )
+
+[node name="HC" type="HBoxContainer" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/SettingsPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Label" type="Label" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/SettingsPanel/HC"]
+margin_top = 10.0
+margin_right = 121.0
+margin_bottom = 33.0
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.5
+custom_fonts/font = SubResource( 3 )
+text = "Settings"
+align = 1
+
+[node name="SettingsBar" type="ProgressBar" parent="CurrentSceneContent/HC/InfoPanel/MC/VC/LoadingPanel/MC/VC/SettingsPanel/HC"]
+margin_left = 125.0
+margin_top = 11.0
+margin_right = 368.0
+margin_bottom = 32.0
+rect_min_size = Vector2( 0, 20 )
+size_flags_horizontal = 3
+size_flags_vertical = 4
