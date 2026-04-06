@@ -84,8 +84,8 @@ func add_set():
 
 [node name="AddSetButton" type="Button"]
 anchor_right = 1.0
-anchor_bottom = 0.042
-margin_bottom = 8.84
+anchor_bottom = 0.062
+margin_bottom = -0.760002
 rect_min_size = Vector2( 0, 30 )
 theme = ExtResource( 1 )
 icon = ExtResource( 2 )

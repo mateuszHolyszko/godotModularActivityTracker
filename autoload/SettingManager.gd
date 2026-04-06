@@ -35,6 +35,7 @@ func _ready():
 # ========================
 func _create_all_settings():
 	# GENERAL
+	_add_bool("General", "Fullscreen", true)
 	_add_vector2("General", "Resolution", Vector2(800, 480))	
 	_add_int("General", "Max FPS", 24, Vector2(10, 120))
 	# SCANLINES
@@ -47,6 +48,7 @@ func _create_all_settings():
 	_add_bool("Shader crt", "Shader toggle", true)
 	_add_float("Shader crt", "Intensity",0.2, Vector2(0.05,1))
 	_add_float("Shader crt", "Render resolution scale", 1,  Vector2(0.2, 1))
+	_add_bool("Shader bleed", "Bleed toggle", true)
 	_add_float("Shader bleed", "Bleed strenght",0.45, Vector2(0.1,1))
 	_add_float("Shader bleed", "Bleed brightness threshold",0.1, Vector2(0.05,0.8))
 	_add_int("Shader bleed", "Shift multiplier", 6, Vector2(2, 10))

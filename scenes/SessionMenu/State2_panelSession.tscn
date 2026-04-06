@@ -589,6 +589,7 @@ margin_bottom = 440.0
 margin_right = 637.0
 margin_bottom = 440.0
 size_flags_vertical = 3
+follow_focus = true
 script = ExtResource( 4 )
 
 [node name="ScrollContnent" type="VBoxContainer" parent="VC/HC/MC/VC/ScrollContainer"]

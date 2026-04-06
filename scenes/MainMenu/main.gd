@@ -18,6 +18,7 @@ onready var screen_texture_rect = $Screen
 var current_focus: Control = null
 
 func _ready():
+	print(OS.get_data_dir())
 	# Set the main control references in MenuManager
 	MenuManager.set_main_control(content)
 	MenuManager.set_nav_bar(navBar)
@@ -37,6 +38,7 @@ func _ready():
 	_change_resolution(resolution)
 	Engine.target_fps = SettingManager.get_value("Max FPS")
 	scanlines_text_rect.modulate.a = SettingManager.get_value("Scanlines Modulate Alpha")
+	OS.window_fullscreen = SettingManager.get_value("Fullscreen")
 
 	# -------------------------
 	# LIGHTS & MODULATE
@@ -135,12 +137,15 @@ func _on_UserButton_pressed():
 func _change_resolution(res: Vector2):
 	OS.window_size = res
 	GUIViewport.size = res
+	center_light._on_resolution_changed()
 	
 
 func _on_setting_changed(name: String, new_value):
 	if name == "Resolution":
 		_change_resolution(new_value)
 		NotificationManager.notify("Resolution Changed")
+	elif name == "Fullscreen":
+		OS.window_fullscreen = new_value
 	elif name == "Max FPS":
 		Engine.target_fps = new_value
 		NotificationManager.notify("FPS adjusted")

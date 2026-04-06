@@ -18,7 +18,8 @@ signal sessions_loaded()
 # State
 # ---------------------------------------------------------------------------
 
-const USER_DIR = "res://db/data/"
+#const USER_DIR = "res://db/data/"
+const USER_DIR = "user://db/data/"
 
 ## All sessions for the current user, loaded at startup / user switch.
 var sessions: Array = []

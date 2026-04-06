@@ -148,9 +148,9 @@ font_data = SubResource( 2 )
 [node name="SettingElement" type="Control"]
 anchor_top = 0.5
 anchor_right = 1.0
-anchor_bottom = 0.604
-margin_bottom = -49.92
-rect_min_size = Vector2( 0, 50 )
+anchor_bottom = 0.583
+margin_bottom = 0.160004
+rect_min_size = Vector2( 0, 45 )
 theme = ExtResource( 1 )
 script = SubResource( 1 )
 
@@ -166,7 +166,7 @@ alignment = 1
 
 [node name="SettingNameLabel" type="Label" parent="Panel/HC"]
 margin_right = 266.0
-margin_bottom = 50.0
+margin_bottom = 45.0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 custom_fonts/font = SubResource( 3 )
@@ -178,7 +178,7 @@ autowrap = true
 [node name="InputField" type="HBoxContainer" parent="Panel/HC"]
 margin_left = 266.0
 margin_right = 533.0
-margin_bottom = 50.0
+margin_bottom = 45.0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 alignment = 1
@@ -186,7 +186,7 @@ alignment = 1
 [node name="DefultValueLabel" type="Label" parent="Panel/HC"]
 margin_left = 533.0
 margin_right = 800.0
-margin_bottom = 50.0
+margin_bottom = 45.0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 custom_colors/font_color = Color( 0.509804, 0.509804, 0.509804, 1 )

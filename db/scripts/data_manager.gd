@@ -11,7 +11,8 @@ func set_current_user(value):
 	load_programs()
 	emit_signal("user_changed", value)
 
-const USER_DIR = "res://db/data/"
+#const USER_DIR = "res://db/data/"
+const USER_DIR = "user://db/data/"
 
 func _ready():
 	var dir = Directory.new()
@@ -120,8 +121,9 @@ func add_measurement(user,
 
 ## ==== Exercise Part
 ## Exercises are stored globally (not per-user) in a shared .tres file.
- 
-const EXERCISE_PATH = "res://db/data/exercises.tres"
+
+#const EXERCISE_PATH = "res://db/data/exercises.tres"
+const EXERCISE_PATH = "user://db/data/exercises.tres"
  
 ## Holds all ExerciseResource objects at runtime.
 var exercises: Array = []

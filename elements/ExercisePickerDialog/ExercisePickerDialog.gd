@@ -99,6 +99,7 @@ func _populate_exercises(muscle):
 
 	for ex in exercises:
 		var btn = _create_item_button(ex)
+		btn.set_text_align(1)
 		btn.connect("pressed", self, "_on_exercise_pressed", [ex])
 		exercise_list.add_child(btn)
 

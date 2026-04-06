@@ -333,16 +333,31 @@ export var base_energy: float = 1.0
 
 var flicker_timer: float = 0.0
 var target_energy: float = 1.0
+var texture_size: float = 512.0  # Default texture size
 
 func _ready():
 	SettingManager.center_light = self
-	
-	# Calculate center of viewport and set position
-	var resolution = SettingManager.get_value(\"Resolution\")
-	offset = resolution / 2
-	
+	set_resolution()
 	base_energy = energy
 	target_energy = energy
+
+func set_resolution():
+	# Get current resolution from settings
+	var resolution = SettingManager.get_value(\"Resolution\")
+	
+	# Calculate center of viewport and set position
+	offset = resolution / 2
+	
+	# Calculate texture scale: 1.3 times the screen width
+	# Desired width = resolution.x * 1.3
+	# Current texture width = texture_size
+	# Scale factor = desired_width / texture_width
+	var desired_width = resolution.x * 1.3
+	var scale_factor = desired_width / texture_size
+	
+	# Apply the scale (maintain aspect ratio)
+	texture_scale = scale_factor
+
 
 func _process(delta):
 	if flicker_enabled and SettingManager.get_value(\"Center Light\"):
@@ -358,6 +373,9 @@ func _process(delta):
 		energy = lerp(energy, target_energy, delta * 20.0)
 	else:
 		energy = base_energy
+
+func _on_resolution_changed():
+	set_resolution()
 "
 
 [sub_resource type="ViewportTexture" id=14]
@@ -369,11 +387,10 @@ shader = ExtResource( 9 )
 shader_param/intensity = 0.2
 shader_param/pixel_width = 800.0
 shader_param/pixel_height = 480.0
-shader_param/flicker_speed = 100.0
-shader_param/flicker_strength = 0.03
 shader_param/bleed_strength = 0.45
 shader_param/brightness_threshold = 0.1
 shader_param/shift_multiplier = 6.0
+shader_param/enable_bleed = true
 shader_param/screen_texture = SubResource( 14 )
 
 [sub_resource type="ViewportTexture" id=12]
@@ -395,11 +412,15 @@ func _ready():
 	# APPLY INITIAL SETTINGS
 	# =========================
 	
-	var shader_enabled = SettingManager.get_value(\"Shader toggle\")
-	_on_setting_changed(\"Shader toggle\", shader_enabled)
+	_on_setting_changed(\"Shader toggle\", SettingManager.get_value(\"Shader toggle\"))
+	_on_setting_changed(\"Render resolution scale\", SettingManager.get_value(\"Render resolution scale\"))
 	
-	var scale = SettingManager.get_value(\"Render resolution scale\")
-	_on_setting_changed(\"Render resolution scale\", scale)
+	_on_setting_changed(\"Intensity\", SettingManager.get_value(\"Intensity\"))
+	_on_setting_changed(\"Bleed toggle\", SettingManager.get_value(\"Bleed toggle\"))
+	_on_setting_changed(\"Bleed strenght\", SettingManager.get_value(\"Bleed strenght\"))
+	_on_setting_changed(\"Bleed brightness threshold\", SettingManager.get_value(\"Bleed brightness threshold\"))
+	_on_setting_changed(\"Shift multiplier\", SettingManager.get_value(\"Shift multiplier\"))
+	
 
 
 func _on_setting_changed(name: String, new_value):
@@ -428,6 +449,10 @@ func _on_setting_changed(name: String, new_value):
 	elif name == \"Intensity\":
 		var shader_mat := original_material as ShaderMaterial
 		shader_mat.set_shader_param(\"intensity\", new_value)
+		
+	elif name == \"Bleed toggle\":
+		var shader_mat := original_material as ShaderMaterial
+		shader_mat.set_shader_param(\"enable_bleed\", new_value)
 		
 	elif name == \"Bleed strenght\":
 		var shader_mat := original_material as ShaderMaterial
@@ -706,9 +731,9 @@ anchor_left = 0.504
 anchor_top = 0.119
 anchor_right = 0.999
 anchor_bottom = 0.769
-margin_left = -0.200012
+margin_left = -403.2
 margin_top = -0.120003
-margin_right = -0.200073
+margin_right = -403.2
 margin_bottom = -0.120026
 mouse_filter = 2
 script = SubResource( 19 )
@@ -747,7 +772,6 @@ position = Vector2( -12, 80.4136 )
 scale = Vector2( 1.03981, 0.64046 )
 texture = ExtResource( 11 )
 offset = Vector2( 400, 240 )
-texture_scale = 1.8
 script = SubResource( 17 )
 
 [node name="Screen" type="TextureRect" parent="."]

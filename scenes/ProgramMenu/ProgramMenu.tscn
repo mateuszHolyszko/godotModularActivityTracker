@@ -454,6 +454,7 @@ margin_left = 10.0
 margin_top = 10.0
 margin_right = 508.0
 margin_bottom = 450.0
+follow_focus = true
 script = ExtResource( 5 )
 
 [node name="ScrollContent" type="VBoxContainer" parent="CurrentSceneContent/MC/HC/RightPanel/MC/ScrollContainer"]

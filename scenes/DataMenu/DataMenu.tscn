@@ -291,6 +291,7 @@ size_flags_vertical = 3
 [node name="ScrollContainer" type="ScrollContainer" parent="CurrentSceneContent/MC/VC/ScrollPanelContainer"]
 anchor_right = 1.0
 anchor_bottom = 1.0
+follow_focus = true
 scroll_horizontal_enabled = false
 script = ExtResource( 3 )
 

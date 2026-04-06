@@ -407,6 +407,7 @@ margin_right = 549.0
 margin_bottom = 229.0
 size_flags_vertical = 3
 custom_constants/separation = 0
+alignment = 1
 
 [node name="Label2" type="Label" parent="CurrentSceneContent/HC/SettingPopUpPanel/MC/ShaderSettingsPanel/VC_settingList"]
 margin_top = 229.0
@@ -425,6 +426,7 @@ margin_right = 549.0
 margin_bottom = 460.0
 size_flags_vertical = 3
 custom_constants/separation = 0
+alignment = 1
 
 [node name="GeneralSettingsPanel" type="Panel" parent="CurrentSceneContent/HC/SettingPopUpPanel/MC"]
 visible = false
@@ -456,6 +458,7 @@ margin_right = 549.0
 margin_bottom = 153.0
 size_flags_vertical = 3
 custom_constants/separation = 0
+alignment = 1
 
 [node name="Label2" type="Label" parent="CurrentSceneContent/HC/SettingPopUpPanel/MC/GeneralSettingsPanel/VC_settingList"]
 margin_top = 153.0
@@ -474,6 +477,7 @@ margin_right = 549.0
 margin_bottom = 306.0
 size_flags_vertical = 3
 custom_constants/separation = 0
+alignment = 1
 
 [node name="Label3" type="Label" parent="CurrentSceneContent/HC/SettingPopUpPanel/MC/GeneralSettingsPanel/VC_settingList"]
 margin_top = 306.0
@@ -492,3 +496,4 @@ margin_right = 549.0
 margin_bottom = 460.0
 size_flags_vertical = 3
 custom_constants/separation = 0
+alignment = 1

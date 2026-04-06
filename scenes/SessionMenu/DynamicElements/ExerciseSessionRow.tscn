@@ -23,7 +23,7 @@ onready var skip_exercise_button = $Panel/HC/SkipExerciseButton
 
 var EXERCISE_ROW_HEIGHT = 0
 const ROW_HEIGHT = 70
-const ADD_BUTTON_HEIGHT = 30
+const ADD_BUTTON_HEIGHT = 31
 const EXERCISE_SESSION_ROW_SET_SCENE = preload(\"res://scenes/SessionMenu/DynamicElements/ExerciseSessionRowSet.tscn\")
 const ADD_SET_ROW_BUTTON_SCENE = preload(\"res://scenes/SessionMenu/DynamicElements/AddSetButton.tscn\")
 
