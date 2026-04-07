@@ -72,7 +72,7 @@ func set_setting(s: Setting):
 		Setting.ValueType.FLOAT:
 			var input_elem = ValueInput.new()
 			input_elem.value = setting.float_value
-			input_elem.step = abs( setting.value_range.x - setting.value_range.y )/10
+			input_elem.step = abs( setting.value_range.x - setting.value_range.y )/40
 			input_elem.min_value = min(setting.value_range.x,setting.value_range.y)
 			input_elem.max_value = max(setting.value_range.x,setting.value_range.y)
 			input_elem.update_text()

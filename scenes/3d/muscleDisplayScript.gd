@@ -4,8 +4,8 @@ export var camera_path: NodePath
 export var shot_a_path: NodePath
 export var shot_b_path: NodePath
 export var focus_point_path: NodePath
-export var wait_time: float = 2.0
-export var travel_time: float = 3.0
+export var wait_time: float = 1.5
+export var travel_time: float = 3.55
 export var arc_radius: float = 1.5  # Radius of the arc (how wide the curve is)
 
 # Node references

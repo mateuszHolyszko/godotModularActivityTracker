@@ -19,7 +19,8 @@ var custom_dialog = null
 
 func _ready():
 	
-	RenameButton.gui_root_path = MenuManager.main_control.get_path()
+	#RenameButton.gui_root_path = MenuManager.main_control.get_path()
+	RenameButton.gui_root_path = MenuManager.popup_input_panel
 	
 	if not (user is UserResource):
 		#print(\"Error: user is not a valid UserResource, deleting instance\")

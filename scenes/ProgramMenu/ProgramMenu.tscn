@@ -23,6 +23,8 @@ var program_buttons: Array = []
 
 
 func _ready():
+	addProgramButton.gui_root_path = MenuManager.popup_input_panel
+	
 	DataManager.connect(\"user_changed\", self, \"_on_user_changed\")
 	_update_button_states()
 	_populate()
@@ -47,6 +49,10 @@ func _populate() -> void:
 		child.queue_free()
 
 	for program in DataManager.programs:
+		# Skip adding any program named \"Freestyle\", since its temporary rewriten every time freestyle session happens
+		if program.name == \"Freestyle\":
+			continue
+		
 		# Create HBoxContainer for this program row
 		var hbox := HBoxContainer.new()
 		hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -70,7 +76,8 @@ func _populate() -> void:
 		rename_btn.size_flags_stretch_ratio = 0.2  # Takes 20% of the width
 		rename_btn.connect(\"text_changed\", self, \"_on_rename_confirmed\", [program])
 		rename_btn.keyboard_scene = preload(\"res://elements/KeyBoardInput/KeyBoardInput.tscn\")
-		rename_btn.gui_root_path = MenuManager.main_control.get_path()
+		#rename_btn.gui_root_path = MenuManager.main_control.get_path()
+		rename_btn.gui_root_path = MenuManager.popup_input_panel
 
 		# Create empty stylebox for all button states
 		var empty_style = StyleBoxEmpty.new()
@@ -286,7 +293,8 @@ func _add_insert_button(program, insert_order):
 	
 	# Set up the button properties
 	choose_btn.picker_scene = preload(\"res://elements/ExercisePickerDialog/ExercisePickerDialog.tscn\")
-	choose_btn.gui_root_path = MenuManager.main_control.get_path()
+	#choose_btn.gui_root_path = MenuManager.main_control.get_path()
+	choose_btn.gui_root_path = MenuManager.popup_input_panel
 	choose_btn.text = \"Choose exercise for \" + program.name
 	choose_btn.rect_min_size = Vector2(0, ADD_EX_BUTTON_HEIGHT)
 	
@@ -392,7 +400,6 @@ icon_align = 1
 expand_icon = true
 script = ExtResource( 3 )
 keyboard_scene = ExtResource( 8 )
-gui_root_path = NodePath("../../../../../../../..")
 placeholder_text = ""
 
 [node name="NoUserPanel" type="Panel" parent="CurrentSceneContent/MC/HC/LeftPanel/VC/ProgramListPanel"]

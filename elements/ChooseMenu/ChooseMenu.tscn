@@ -51,6 +51,10 @@ func _create_buttons():
 
 func _on_option_pressed(option):
 	emit_signal(\"option_selected\", option)
+	
+	# Hide popup panel
+	get_parent().visible=0
+		
 	queue_free()
 	
 	# Play animation
@@ -59,6 +63,10 @@ func _on_option_pressed(option):
 
 func _on_cancel():
 	emit_signal(\"canceled\")
+	
+	# Hide popup panel
+	get_parent().visible=0
+	
 	queue_free()
 	
 	# Play animation

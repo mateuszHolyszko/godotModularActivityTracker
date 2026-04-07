@@ -32,10 +32,14 @@ var _exercise = null
 
 # ── lifecycle ────────────────────────────────────────────────────────────────
 func _ready():
-	intensity_button.gui_root_path = data_menu_root_path
-	curve_button.gui_root_path = data_menu_root_path
-	name_input.gui_root_path = data_menu_root_path
-	target_button.gui_root_path = data_menu_root_path
+	#intensity_button.gui_root_path = data_menu_root_path
+	#curve_button.gui_root_path = data_menu_root_path
+	#name_input.gui_root_path = data_menu_root_path
+	#target_button.gui_root_path = data_menu_root_path
+	intensity_button.gui_root_path = MenuManager.popup_input_panel
+	curve_button.gui_root_path = MenuManager.popup_input_panel
+	name_input.gui_root_path = MenuManager.popup_input_panel
+	target_button.gui_root_path = MenuManager.popup_input_panel
 	
 	save_button.connect(\"pressed\", self, \"_on_save_pressed\")
 	delete_button.connect(\"pressed\", self, \"_on_delete_pressed\")

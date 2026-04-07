@@ -12,37 +12,108 @@
 [sub_resource type="GDScript" id=2]
 script/source = "extends Viewport
 
-export var switch_time := 10.0  # seconds
+export var switch_time := 10.5
+export var fade_time := 0.5
 
 var scenes := []
-
 var current_index := 0
 var current_instance = null
 var timer : Timer
+var tween : Tween
+
+onready var fade_rect = $\"../../FadeRect\"
+
 
 func _ready():
-	# Return preloaded packed 3d scenes from SceneRegistry
 	scenes = SceneRegistry3d.get_scenes()
-	# create timer
+
+	# Add all scenes
+	for s in scenes:
+		if s.get_parent() == null:
+			add_child(s)
+			s.visible = false
+
+	# Setup fade rect
+	fade_rect.modulate.a = 0.0
+
+	# Tween
+	tween = Tween.new()
+	add_child(tween)
+
+	# Timer
 	timer = Timer.new()
 	timer.wait_time = switch_time
 	timer.one_shot = false
 	timer.autostart = true
-	timer.connect(\"timeout\", self, \"next_scene\")
+	timer.connect(\"timeout\", self, \"_on_timer_timeout\")
 	add_child(timer)
 
-	_load_scene(0)
+	# Start first scene
+	if scenes.size() > 0:
+		_show_scene(0)
 
-func next_scene():
-	current_index = (current_index + 1) % scenes.size()
-	_load_scene(current_index)
 
-func _load_scene(index):
+func _on_timer_timeout():
+	var next_index = (current_index + 1) % scenes.size()
+	_transition_to(next_index)
+
+
+# MAIN TRANSITION LOGIC
+func _transition_to(index):
+	timer.stop()
+
+	# Fade OUT
+	tween.interpolate_property(
+		fade_rect, \"modulate:a\",
+		0.0, 1.0,
+		fade_time,
+		Tween.TRANS_LINEAR, Tween.EASE_IN_OUT
+	)
+	tween.start()
+	yield(tween, \"tween_completed\")
+
+	# Switch scene while black
+	_show_scene(index)
+
+	# Fade IN
+	tween.interpolate_property(
+		fade_rect, \"modulate:a\",
+		1.0, 0.0,
+		fade_time,
+		Tween.TRANS_LINEAR, Tween.EASE_IN_OUT
+	)
+	tween.start()
+	yield(tween, \"tween_completed\")
+
+	timer.start()
+
+
+func _show_scene(index):
 	if current_instance:
-		current_instance.queue_free()
+		current_instance.visible = false
+		current_instance.set_process(false)
+		current_instance.set_physics_process(false)
+		_set_scene_active(current_instance, false)
 
-	current_instance = scenes[index].instance()
-	add_child(current_instance)
+	current_index = index
+	current_instance = scenes[index]
+
+	current_instance.visible = true
+	current_instance.set_process(true)
+	current_instance.set_physics_process(true)
+	_set_scene_active(current_instance, true)
+
+
+func _set_scene_active(scene: Node, active: bool):
+	_set_camera_recursive(scene, active)
+
+
+func _set_camera_recursive(node: Node, active: bool):
+	if node is Camera:
+		node.current = active
+
+	for child in node.get_children():
+		_set_camera_recursive(child, active)
 "
 
 [sub_resource type="DynamicFont" id=1]
@@ -314,6 +385,14 @@ handle_input_locally = false
 render_target_update_mode = 3
 script = SubResource( 2 )
 
+[node name="FadeRect" type="ColorRect" parent="CurrentSceneContent/MC/HC/VBoxLeft/ViewportPanel/MC"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 303.0
+margin_bottom = 372.0
+mouse_filter = 2
+color = Color( 0, 0, 0, 1 )
+
 [node name="WeightPanel" type="Panel" parent="CurrentSceneContent/MC/HC/VBoxLeft"]
 margin_top = 386.0
 margin_right = 313.0
@@ -529,7 +608,6 @@ anchor_bottom = 1.0
 text = "Select..."
 script = ExtResource( 5 )
 choose_menu_scene = ExtResource( 4 )
-gui_root_path = NodePath("../../../../../../..")
 prompt_text = "Choose Exercise"
 
 [connection signal="pressed" from="CurrentSceneContent/MC/HC/VBoxLeft/ButtonMesurments" to="." method="_on_ButtonMesurments_pressed"]

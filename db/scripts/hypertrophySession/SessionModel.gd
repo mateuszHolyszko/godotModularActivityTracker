@@ -10,6 +10,7 @@ signal set_removed(exercise_idx, set_number)
 signal set_edited(exercise_idx, set_number, set_res)
 
 signal exercise_changed(exercise_idx)
+signal exercise_added()
 
 signal session_started(timestamp)
 signal session_ended(timestamp)
@@ -175,6 +176,37 @@ func edit_set(exercise_idx, set_number, new_weight, new_reps):
 	#print("ex id-",exercise_idx,"  set num:",set_number, "sets-",sets[exercise_idx][set_number])
 	emit_signal("set_edited", exercise_idx, set_number, sets[exercise_idx][set_number])
 
+func insert_exercise_at(idx: int, exercise):
+	exercises.insert(idx, exercise)
+	
+	# Find most recent sets for the new exercise
+	var history = SessionManager.find_most_recent_sets(exercise)
+	var new_sets = []
+	for historic_set in history:
+		var s = ExerciseSetResource.new()
+		s.session = session_resource
+		s.exercise = exercise
+		s.set_number = historic_set.set_number
+		s.weight = historic_set.weight
+		s.reps = historic_set.reps
+		s.timestamp = 0
+		new_sets.append(s)
+	
+	# If no history, append an extra set with timestamp = now, weight = 0, reps = 0
+	if history.empty():
+		var now = OS.get_unix_time()
+		var extra_set = ExerciseSetResource.new()
+		extra_set.session = session_resource
+		extra_set.exercise = exercise
+		extra_set.set_number = 1
+		extra_set.weight = 0.0
+		extra_set.reps = 0
+		extra_set.timestamp = now
+		new_sets.append(extra_set)
+	
+	sets.insert(idx, new_sets)
+	emit_signal("exercise_added")
+
 # ========================
 # HELPERS
 # ========================
@@ -197,6 +229,14 @@ func get_sets_for_exercise(exercise_idx):
 	
 	return sets[exercise_idx]
 
+func print_model():
+	print("SessionModel: Current Exercises and Sets")
+	for i in range(exercises.size()):
+		var ex = exercises[i]
+		print("  Exercise [", i, "]: ", ex.name if ex.has_method("name") else str(ex))
+		for j in range(sets[i].size()):
+			var s = sets[i][j]
+			print("    Set [", j, "]: weight=", s.weight, ", reps=", s.reps, ", timestamp=", s.timestamp)
 
 # ========================
 # OPTIONAL

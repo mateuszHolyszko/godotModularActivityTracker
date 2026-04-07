@@ -25,8 +25,10 @@ const PLOT_OPTIONS = [
 	{ "label": "Thigh",  "field": "thigh",  "color": Color(0.68, 0.80, 0.20, 1) },  # GREEN YELLOW
 ]
 
+var overview = MenuManager.menus["overview_menu"]._instance
 
 func _ready():
+	#print(overview)
 	exitButton.grab_focus()
 	saveButton.connect("pressed", self, "_on_save_button_pressed")
 	DataManager.connect("user_changed", self, "_on_user_changed")
@@ -116,15 +118,15 @@ func _load_last_measurement():
 		return
 
 	armsInput.value   = last.arms
-	armsInput.update()
+	armsInput.update_text()
 	chestInput.value  = last.chest
-	chestInput.update()
+	chestInput.update_text()
 	waistInput.value  = last.waist
-	waistInput.update()
+	waistInput.update_text()
 	thighInput.value  = last.thigh
-	thighInput.update()
+	thighInput.update_text()
 	weightInput.value = last.weight
-	weightInput.update()
+	weightInput.update_text()
 
 
 func _on_SaveButton_pressed():
@@ -142,6 +144,7 @@ func _on_SaveButton_pressed():
 		weightInput.value
 	)
 	_on_plot_inputs_changed()
+	overview._update_weight_label()
 	NotificationManager.notify("Data Saved")
 
 

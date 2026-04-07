@@ -5,9 +5,10 @@ class_name KeyboardInputButton
 signal text_changed(text)
 
 export var keyboard_scene: PackedScene
-export (NodePath) var gui_root_path
+#export (NodePath) var gui_root_path
 export var placeholder_text: String = "Click to enter text"
 
+var gui_root_path = MenuManager.popup_input_panel
 var current_text: String = ""
 
 func _ready():

@@ -122,6 +122,7 @@ var userListRow_path = \"res://scenes/SettingsMenu/UserListRow.tscn\"
 onready var addUserButton = $\"../AddUserButton\"
 
 func _ready():
+	addUserButton.gui_root_path = MenuManager.popup_input_panel
 	addUserButton.connect(\"text_changed\", self, \"on_add_user\")
 	create_user_list()
 
@@ -349,7 +350,6 @@ expand = true
 stretch_mode = 6
 
 [node name="ManageUsersPanel" type="Panel" parent="CurrentSceneContent/HC/SettingPopUpPanel/MC"]
-visible = false
 margin_left = 10.0
 margin_top = 10.0
 margin_right = 559.0
@@ -360,25 +360,25 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 
 [node name="VC_UserList" type="VBoxContainer" parent="CurrentSceneContent/HC/SettingPopUpPanel/MC/ManageUsersPanel/VC"]
-margin_right = 529.0
-margin_bottom = 409.0
+margin_right = 549.0
+margin_bottom = 429.0
 size_flags_vertical = 3
 alignment = 1
 script = SubResource( 3 )
 
 [node name="AddUserButton" type="Button" parent="CurrentSceneContent/HC/SettingPopUpPanel/MC/ManageUsersPanel/VC"]
-margin_top = 413.0
-margin_right = 529.0
-margin_bottom = 440.0
+margin_top = 433.0
+margin_right = 549.0
+margin_bottom = 460.0
 icon = ExtResource( 4 )
 icon_align = 1
 expand_icon = true
 script = ExtResource( 5 )
 keyboard_scene = ExtResource( 1 )
-gui_root_path = NodePath("../../../../../../..")
 placeholder_text = ""
 
 [node name="ShaderSettingsPanel" type="Panel" parent="CurrentSceneContent/HC/SettingPopUpPanel/MC"]
+visible = false
 margin_left = 10.0
 margin_top = 10.0
 margin_right = 559.0

@@ -5,7 +5,7 @@ class_name ChooseMenuButton
 signal option_changed(option)
 
 export var choose_menu_scene : PackedScene
-export (NodePath) var gui_root_path  
+#export (NodePath) var gui_root_path  
 export var prompt_text : String = "Choose option"
 export var options : Array = []
 
@@ -13,6 +13,7 @@ export var placeholder_text : String = "Select..."
 export var button_size : Vector2 = Vector2(200, 60)
 
 var current_option : String = ""
+var gui_root_path = MenuManager.popup_input_panel
 
 # Store reference to the currently open menu
 var current_menu = null

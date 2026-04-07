@@ -4,6 +4,8 @@ extends Node
 var main_control: Control
 # Reference to NavBar so that it can be accessed anaywhere
 var nav_bar: PanelContainer
+# Reference to popup input panel path so that it can be accessed anaywhere (used for dialog type elements, so that it hogs all the inputs)
+var popup_input_panel
 # Reference to the transition color rect for fade in/out effects during menu changes or refeshes
 var transition_rect: ColorRect = null
 

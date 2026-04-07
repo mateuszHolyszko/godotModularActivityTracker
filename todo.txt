@@ -1,0 +1,11 @@
+-///?on PI switching between 3D scenes causes stutter, even not on overview (its persistent)
+-///saving input messurment should refresh/update overview menu
+-on PI bleed shader treshold conflicts with centralLight flicker (bleed tresholds gets into feedback loop)
+-///more granual steps for floats in settings
+-///UI navigation where ui tries to traverse only within current focus tree, only goes outside the tree if 
+ no candidates
+-///Support freestyle session (on freestyle ask for init exercise), add AddExercsieButton next to AddSetButton for 
+ session
+
+-rolling distortion
+-better focuslight texture

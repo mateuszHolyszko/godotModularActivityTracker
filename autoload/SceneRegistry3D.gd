@@ -1,30 +1,29 @@
 extends Node
 
-# ─── Signals ────────────────────────────────────────────────
-signal load_progress_changed(progress)   # 0.0 – 1.0
-signal load_completed(scenes)            # Array[PackedScene]
+signal load_progress_changed(progress)
+signal load_completed(scenes)
 signal load_failed(path)
 
-# ─── Config ─────────────────────────────────────────────────
+# ─── Config ─────────────────────────────────────────────
 var scene_paths := [
 	"res://scenes/3d/scene_whole_body.tscn",
 	"res://scenes/3d/scene_arms.tscn",
 	"res://scenes/3d/scene_legs.tscn",
 ]
 
-# ─── State ──────────────────────────────────────────────────
-var is_loading: bool = false
-var is_loaded: bool = false
-var load_progress: float = 0.0
+# ─── State ──────────────────────────────────────────────
+var is_loading := false
+var is_loaded := false
+var load_progress := 0.0
 
-var _scenes: Array = []              # Array[PackedScene]
-var _thread = null  # Thread
+var _scenes: Array = []   # NOW stores INSTANCES (not PackedScene)
+var _thread : Thread
 
 
-# ─── Public API ──────────────────────────────────────────────
-
+# ─── Public API ─────────────────────────────────────────
 func get_scenes() -> Array:
 	return _scenes
+
 
 func preload_scenes() -> void:
 	if is_loaded:
@@ -40,32 +39,40 @@ func preload_scenes() -> void:
 	_thread = Thread.new()
 	_thread.start(self, "_load_on_thread")
 
+
 func unload() -> void:
+	for s in _scenes:
+		if is_instance_valid(s):
+			s.queue_free()
 	_scenes.clear()
+
 	is_loaded = false
 	load_progress = 0.0
 
 
-# ─── Private ─────────────────────────────────────────────────
-
+# ─── Loading Thread ─────────────────────────────────────
 func _load_on_thread() -> void:
 	var loaded_scenes: Array = []
 
 	for i in range(scene_paths.size()):
 		var path = scene_paths[i]
-		var scene = ResourceLoader.load(path, "PackedScene")
+		var packed = ResourceLoader.load(path, "PackedScene")
 
-		if scene == null:
+		if packed == null:
 			call_deferred("_finish_failed", path)
 			return
 
-		loaded_scenes.append(scene)
+		# 🔥 instantiate here
+		var instance = packed.instance()
+		instance.visible = false
 
-		# update progress
+		loaded_scenes.append(instance)
+
 		var progress = float(i + 1) / scene_paths.size()
 		call_deferred("_update_progress", progress)
 
 	_scenes = loaded_scenes
+
 	_thread.call_deferred("wait_to_finish")
 	call_deferred("_finish_loaded")
 

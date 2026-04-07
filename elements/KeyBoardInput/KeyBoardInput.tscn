@@ -63,6 +63,9 @@ func _on_space():
 
 func _on_enter():
 	emit_signal(\"text_entered\", buffer)
+	# Hide popup panel
+	get_parent().visible=0
+	
 	queue_free()  # This will trigger tree_exited in KeyboardInputButton
 	
 	# Play animation
@@ -71,6 +74,9 @@ func _on_enter():
 
 func _on_cancel():
 	emit_signal(\"canceled\")
+	# Hide popup panel
+	get_parent().visible=0
+	
 	queue_free()  # This will trigger tree_exited in KeyboardInputButton
 	
 	# Play animation

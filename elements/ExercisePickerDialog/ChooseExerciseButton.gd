@@ -4,8 +4,9 @@ class_name ChooseExerciseButton
 signal exercise_selected(muscle, exercise_name)
 
 export (PackedScene) var picker_scene
-export (NodePath) var gui_root_path  
+#export (NodePath) var gui_root_path  
 
+var gui_root_path = MenuManager.popup_input_panel  
 var selected_muscle = ""
 var selected_exercise = ""
 

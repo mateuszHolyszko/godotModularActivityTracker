@@ -16,19 +16,25 @@ var exercise_idx = 0
 var exercise = null
 var set_rows = []  # Array to store set row instances
 
-onready var set_container = $Panel/HC/PanelMainContent/VC/Panel/VSetBoxContainer
+onready var set_container = $VC/Panel/HC/PanelMainContent/VC/Panel/VSetBoxContainer
 onready var main_control = $\".\"
-onready var exercise_button = $Panel/HC/PanelMainContent/VC/ExerciseButton
-onready var skip_exercise_button = $Panel/HC/SkipExerciseButton
+onready var exercise_button = $VC/Panel/HC/PanelMainContent/VC/ExerciseButton
+onready var skip_exercise_button = $VC/Panel/HC/SkipExerciseButton
+onready var add_exercise_button = $VC/AddExerciseButton
 
 var EXERCISE_ROW_HEIGHT = 0
 const ROW_HEIGHT = 70
-const ADD_BUTTON_HEIGHT = 31
+const ADD_SET_BUTTON_HEIGHT = 31
+const ADD_EX_BUTTON_HEIGHT = 30
 const EXERCISE_SESSION_ROW_SET_SCENE = preload(\"res://scenes/SessionMenu/DynamicElements/ExerciseSessionRowSet.tscn\")
 const ADD_SET_ROW_BUTTON_SCENE = preload(\"res://scenes/SessionMenu/DynamicElements/AddSetButton.tscn\")
 
 func _ready():
-	exercise_button.gui_root_path = MenuManager.main_control.get_path()
+	#exercise_button.gui_root_path = MenuManager.main_control.get_path()
+	#add_exercise_button.gui_root_path = MenuManager.main_control.get_path()
+	exercise_button.gui_root_path = MenuManager.popup_input_panel
+	add_exercise_button.gui_root_path = MenuManager.popup_input_panel
+	
 	
 	# Style the exercise button with the muscle color
 	_update_exercise_button_style()
@@ -37,6 +43,7 @@ func _ready():
 	
 	# Connect to the exercise switch and skip (cant be done in connect signals since the button needs to be loaded)
 	exercise_button.connect(\"exercise_selected\", self, \"_on_exercise_switched\")
+	add_exercise_button.connect(\"exercise_selected\", self, \"_on_exercise_added\")
 	skip_exercise_button.connect(\"pressed\", self, \"_on_skip_exercise_pressed\")
 	
 	# Emit node_ready signal at the end of _ready
@@ -88,7 +95,7 @@ func _on_node_ready():
 	add_button.initialize(session_model, exercise_idx)
 	set_container.add_child(add_button)
 	
-	main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_BUTTON_HEIGHT + 30
+	main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_SET_BUTTON_HEIGHT + ADD_EX_BUTTON_HEIGHT + 30
 
 # ========================
 # SIGNAL HANDLERS
@@ -120,7 +127,7 @@ func _on_new_set_row_ready():
 	
 	# Update the height
 	EXERCISE_ROW_HEIGHT = EXERCISE_ROW_HEIGHT + ROW_HEIGHT
-	main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_BUTTON_HEIGHT + 30
+	main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_SET_BUTTON_HEIGHT + ADD_EX_BUTTON_HEIGHT + 31
 
 
 func _on_set_removed(idx, set_number):
@@ -141,13 +148,19 @@ func _on_set_removed(idx, set_number):
 			set_rows.remove(i)
 			# Update height
 			EXERCISE_ROW_HEIGHT = EXERCISE_ROW_HEIGHT - ROW_HEIGHT
-			main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_BUTTON_HEIGHT + 30
+			main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_SET_BUTTON_HEIGHT + ADD_EX_BUTTON_HEIGHT + 31
 			set_row.queue_free()
 			break
 
 func _on_exercise_switched(_target, exercise_name):
 	# This calls the model which will emit exercise_changed signal
 	session_model.change_exercise(exercise_idx, DataManager.get_exercise_by_name( exercise_name ))
+	
+func _on_exercise_added(_target, exercise_name):
+	add_exercise_button.text = \"--Add Exercise--\"
+	var new_exercise = DataManager.get_exercise_by_name(exercise_name)
+	session_model.insert_exercise_at(exercise_idx + 1, new_exercise)
+	#session_model.print_model()
 
 func _on_exercise_changed(idx):
 	# Check if we are the affected exercise row
@@ -233,7 +246,7 @@ func _recreate_sets():
 		EXERCISE_ROW_HEIGHT += ROW_HEIGHT
 	
 	# Update the container size
-	main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_BUTTON_HEIGHT + 30
+	main_control.rect_min_size.y = EXERCISE_ROW_HEIGHT + ADD_SET_BUTTON_HEIGHT + ADD_EX_BUTTON_HEIGHT + 31
 
 # Optional: Add this method to clean up when the exercise row is removed
 func _exit_tree():
@@ -255,26 +268,32 @@ rect_min_size = Vector2( 0, 100 )
 theme = ExtResource( 3 )
 script = SubResource( 1 )
 
-[node name="Panel" type="Panel" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-
-[node name="HC" type="HBoxContainer" parent="Panel"]
+[node name="VC" type="VBoxContainer" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
 custom_constants/separation = 0
 
-[node name="PanelMainContent" type="Panel" parent="Panel/HC"]
+[node name="Panel" type="Panel" parent="VC"]
+margin_right = 800.0
+margin_bottom = 450.0
+size_flags_vertical = 3
+
+[node name="HC" type="HBoxContainer" parent="VC/Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 0
+
+[node name="PanelMainContent" type="Panel" parent="VC/Panel/HC"]
 margin_right = 775.0
-margin_bottom = 480.0
+margin_bottom = 450.0
 size_flags_horizontal = 3
 
-[node name="VC" type="VBoxContainer" parent="Panel/HC/PanelMainContent"]
+[node name="VC" type="VBoxContainer" parent="VC/Panel/HC/PanelMainContent"]
 anchor_right = 1.0
 anchor_bottom = 1.0
 custom_constants/separation = 0
 
-[node name="ExerciseButton" type="Button" parent="Panel/HC/PanelMainContent/VC"]
+[node name="ExerciseButton" type="Button" parent="VC/Panel/HC/PanelMainContent/VC"]
 margin_right = 775.0
 margin_bottom = 35.0
 rect_min_size = Vector2( 0, 35 )
@@ -283,21 +302,31 @@ size_flags_vertical = 5
 script = ExtResource( 1 )
 picker_scene = ExtResource( 2 )
 
-[node name="Panel" type="Panel" parent="Panel/HC/PanelMainContent/VC"]
+[node name="Panel" type="Panel" parent="VC/Panel/HC/PanelMainContent/VC"]
 margin_top = 35.0
 margin_right = 775.0
-margin_bottom = 480.0
+margin_bottom = 450.0
 size_flags_vertical = 3
 
-[node name="VSetBoxContainer" type="VBoxContainer" parent="Panel/HC/PanelMainContent/VC/Panel"]
+[node name="VSetBoxContainer" type="VBoxContainer" parent="VC/Panel/HC/PanelMainContent/VC/Panel"]
 anchor_right = 1.0
 anchor_bottom = 1.0
 custom_constants/separation = 0
 
-[node name="SkipExerciseButton" type="Button" parent="Panel/HC"]
+[node name="SkipExerciseButton" type="Button" parent="VC/Panel/HC"]
 margin_left = 775.0
 margin_right = 800.0
-margin_bottom = 480.0
+margin_bottom = 450.0
 rect_min_size = Vector2( 25, 0 )
 icon = ExtResource( 4 )
 expand_icon = true
+
+[node name="AddExerciseButton" type="Button" parent="VC"]
+margin_top = 450.0
+margin_right = 800.0
+margin_bottom = 480.0
+rect_min_size = Vector2( 0, 30 )
+text = "--Add Exercise--"
+icon_align = 1
+script = ExtResource( 1 )
+picker_scene = ExtResource( 2 )

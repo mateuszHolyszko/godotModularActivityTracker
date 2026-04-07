@@ -115,6 +115,9 @@ func _on_muscle_pressed(muscle_name):
 
 func _on_exercise_pressed(exercise_name):
 	emit_signal("exercise_selected", selected_muscle, exercise_name)
+	# Hide popup panel
+	get_parent().visible=0
+	
 	queue_free()
 	MenuManager.play_refresh_animation()
 
@@ -128,6 +131,9 @@ func _on_back_pressed():
 
 func _on_cancel_pressed():
 	emit_signal("canceled")
+	# Hide popup panel
+	get_parent().visible=0
+	
 	queue_free()
 	MenuManager.play_refresh_animation()
 

@@ -13,6 +13,7 @@ onready var target_volume_no_data = $MC/HC/LastSessionsSummary/VC/TargetVolumePa
 onready var session_history_no_data = $MC/HC/LastSessionsSummary/VC/SessionHistoryPanel/noData
 
 const PROGRAM_ROW_SCENE = preload("res://scenes/SessionMenu/State1Elements/PlayProgramListRow.tscn")
+const FREESTYLE_ROW_SCENE = preload("res://scenes/SessionMenu/State1Elements/PlayFreestyleListRow.tscn")
 
 func _ready():
 	# Connect to user_changed signal
@@ -31,9 +32,17 @@ func reload_programs():
 	if DataManager.current_user != null:
 		for program in DataManager.programs:
 			var row = PROGRAM_ROW_SCENE.instance()
+			# Skip adding any program named "Freestyle" since its internal and temporary (overvritten every time freestyle is played )
+			if program.name == "Freestyle":
+				continue
 			program_list_container.add_child(row)
 			row.set_program(program)
 			row.connect("program_pressed", self, "_on_program_pressed")
+		# At the end add freestyle button
+		var btn = FREESTYLE_ROW_SCENE.instance()
+		program_list_container.add_child(btn)
+		btn.connect("free_style_pressed", self, "_on_free_style_pressed")
+		
 	
 	# Update target volume and session history panels
 	_update_target_volume_panel()
@@ -79,6 +88,27 @@ func _update_session_history_panel():
 func _on_program_pressed(program):
 	emit_signal("program_selected", program)
 	NotificationManager.notify("Session started for program:\n%s" % program.name)
+
+func _on_free_style_pressed(exercise_name):
+	var exercise = DataManager.get_exercise_by_name(exercise_name)
+	
+	# Check if "Freestyle" program already exists and delete it
+	var existing_program = null
+	for program in DataManager.programs:
+		if program.name == "Freestyle":
+			existing_program = program
+			break
+	
+	if existing_program != null:
+		DataManager.delete_program(existing_program.id)
+	
+	# Create a new program
+	var program = DataManager.create_program("Freestyle")
+	
+	# Add the exercise to the program
+	var entry = DataManager.add_exercise_to_program(program, exercise, ProgramExerciseEntry.ExerciseType.STRAIGHT_SET)
+	
+	emit_signal("program_selected", program)
 
 func _on_user_changed(user):
 	# When user changes, reload programs and update visibility

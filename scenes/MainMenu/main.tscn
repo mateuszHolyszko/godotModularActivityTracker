@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=2]
+[gd_scene load_steps=35 format=2]
 
 [ext_resource path="res://assets/style/theme.tres" type="Theme" id=1]
 [ext_resource path="res://assets/fonts/VT323-Regular.ttf" type="DynamicFontData" id=2]
@@ -174,6 +174,32 @@ func _on_notification(text, duration):
 	var n = notification_scene.instance()
 	add_child(n)
 	n.show_notification(text, duration)
+"
+
+[sub_resource type="GDScript" id=22]
+script/source = "extends Panel
+
+func _ready():
+	MenuManager.popup_input_panel = self.get_path()
+	rect_size = SettingManager.get_value(\"Resolution\")
+	SettingManager.connect(\"setting_changed\", self, \"_on_setting_changed\")
+	update_visibility()
+
+func _on_setting_changed(name, new_value):
+	if name == \"Resolution\":
+		rect_size = new_value
+
+func _exit_tree():
+	SettingManager.disconnect(\"setting_changed\", self, \"_on_setting_changed\")
+
+func update_visibility():
+	visible = get_child_count() > 0
+
+# Override add_child to automatically update visibility
+func add_child(node, legible_unique_name=false):
+	.add_child(node, legible_unique_name)
+	update_visibility()
+
 "
 
 [sub_resource type="GDScript" id=11]
@@ -721,9 +747,12 @@ anchor_top = 0.358
 anchor_right = 0.75
 anchor_bottom = 0.867
 margin_left = -103.2
-margin_top = 0.159988
-margin_right = -103.0
-margin_bottom = -0.160034
+margin_top = 28.16
+margin_right = -100.0
+margin_bottom = -16.16
+rect_min_size = Vector2( 200, 200 )
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme = ExtResource( 1 )
 
 [node name="NotificationPanel" type="VBoxContainer" parent="GUIViewport"]
@@ -738,6 +767,12 @@ margin_bottom = -0.120026
 mouse_filter = 2
 script = SubResource( 19 )
 notification_scene = ExtResource( 12 )
+
+[node name="PopupInputPanel" type="Panel" parent="GUIViewport"]
+visible = false
+margin_right = 800.0
+size_flags_horizontal = 3
+script = SubResource( 22 )
 
 [node name="MenuTransitionLayer" type="CanvasLayer" parent="GUIViewport"]
 
